@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Replay a Git repository as an interactive, offline file map"
 requires-python = ">=3.10"
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
 dependencies = []
 keywords = ["git", "history", "visualization", "treemap"]
 
@@ -16,7 +16,7 @@ keywords = ["git", "history", "visualization", "treemap"]
 repo-time-machine = "repo_time_machine.__main__:main"
 
 [tool.setuptools]
-packages = ["repo_time_machine"]
+packages = ["repo_time_machine", "repo_time_machine.web"]
 
 [tool.setuptools.package-data]
-repo_time_machine = ["web/*.html", "web/*.css", "web/*.js"]
+"repo_time_machine.web" = ["*.html", "*.css", "*.js"]
