@@ -1,0 +1,55 @@
+name: Gallery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['gallery/**', '.github/workflows/gallery.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest tests.test_gallery
+      - run: python -m gallery.build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery
+          path: _site/*.html
+          if-no-files-found: error
+
+  archive:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gallery
+          path: _site
+      - name: Store generated examples on a separate branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parent=()
+          if git ls-remote --exit-code --heads origin gallery-data >/dev/null; then
+            git fetch --depth=1 origin gallery-data
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          git add -f _site/*.html
+          tree=$(git write-tree --prefix=_site/)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Generate gallery from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/gallery-data"

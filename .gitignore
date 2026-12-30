@@ -9,3 +9,4 @@ replay.json
 .DS_Store
 
 .ruff_cache/
+_site/
