@@ -1,10 +1,32 @@
+[![Repo Time Machine](docs/banner.png)](https://repo-time-machine.humanepitch1024.chatgpt.site)
+
+[![Tests](https://github.com/syedfuraat-dev/repo-time-machine/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/syedfuraat-dev/repo-time-machine/actions/workflows/tests.yml)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-4253aa)](pyproject.toml)
+[![License MIT](https://img.shields.io/badge/License-MIT-107964)](LICENSE)
+
 # Repo Time Machine
 
-**Turn a Git repository into one interactive HTML file.** Scrub through commits to see when a directory grew, find frequently edited files, and check which tests tend to change alongside a feature.
+**Replay Git history in one offline HTML file.** Find the commit that made a folder grow, watch files move, or check which tests usually change alongside a module. The Python CLI works on a local clone and leaves your working tree alone.
 
-[Try the demo](#try-the-demo) · [Analyze a repository](#analyze-a-repository) · [How it works](docs/architecture.md) · [Tests](#run-the-tests)
+**[Open the interactive demo](https://repo-time-machine.humanepitch1024.chatgpt.site)** · [Run locally](#try-the-demo) · [Downloads](https://github.com/syedfuraat-dev/repo-time-machine/releases) · [Architecture](docs/architecture.md)
 
-![Repo Time Machine showing the Atlas project at commit 24. The selected routing module changed with its tests five times.](docs/replay.png)
+[![A replay of Atlas growing from three files to twenty over 24 commits](docs/replay.gif)](https://repo-time-machine.humanepitch1024.chatgpt.site)
+
+[View the still screenshot](docs/replay.png)
+
+## Explore real projects
+
+Each link opens a sample of the most frequently changed paths in a **30-commit first-parent window** ending at a release tag. Sizes and activity describe those paths only. The CLI includes every tracked path by default.
+
+| Interactive replay | Release tag | Paths in sample |
+| --- | --- | ---: |
+| [Linux](https://repo-time-machine.humanepitch1024.chatgpt.site/linux.html) | [v6.12](https://github.com/torvalds/linux/tree/v6.12) | 120 |
+| [React](https://repo-time-machine.humanepitch1024.chatgpt.site/react.html) | [v19.0.0](https://github.com/facebook/react/tree/v19.0.0) | 120 |
+| [CPython](https://repo-time-machine.humanepitch1024.chatgpt.site/cpython.html) | [v3.13.0](https://github.com/python/cpython/tree/v3.13.0) | 95 |
+| [VS Code](https://repo-time-machine.humanepitch1024.chatgpt.site/vscode.html) | [1.96.0](https://github.com/microsoft/vscode/tree/1.96.0) | 31 |
+| [Django](https://repo-time-machine.humanepitch1024.chatgpt.site/django.html) | [5.1](https://github.com/django/django/tree/5.1) | 120 |
+
+[How samples are selected](gallery/build.py) · [Raw gallery branch](https://github.com/syedfuraat-dev/repo-time-machine/tree/gallery-data)
 
 ## Try the demo
 
@@ -59,7 +81,7 @@ To install the command in an active virtual environment, run `python3 -m pip ins
 ## Run the tests
 
 ```sh
-python3 -m unittest -v tests.test_history
+python3 -m unittest -v tests.test_history tests.test_gallery
 ```
 
 The integration suite builds real Git repositories and compares replayed snapshots with independent `git ls-tree` results. For optional browser tests in a virtual environment, run the following on Linux or macOS.
@@ -71,5 +93,7 @@ RTM_BROWSER=1 python3 -m unittest -v
 ```
 
 See [architecture and data format](docs/architecture.md) for the design decisions, edge cases and a JSON example. Contributions with a small reproduction and a regression test are welcome.
+
+Development, documentation and testing used OpenAI Codex.
 
 [MIT license](LICENSE)
