@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+replay.html
+replay.json
+.DS_Store
+
+.ruff_cache/
