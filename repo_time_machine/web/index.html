@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Repo Time Machine</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#5636da"/>
+        <path d="M17 8 6 16l11 8z" fill="#fff"/><path d="M25 8 14 16l11 8z" fill="#bcb0ff"/>
+      </svg>Repo Time Machine
+    </div>
+    <div class="identity"><strong id="repo"></strong><span class="branch"><i data-icon="branch"></i><span id="ref"></span></span><span id="sample" hidden>Demo</span></div>
+    <div class="actions">
+      <button id="help" title="How to read the report" aria-label="Guide"><i data-icon="help"></i><span>Guide</span></button>
+      <button id="export" aria-label="Export JSON" title="Download the report data"><i data-icon="download"></i><span>Export JSON</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card time" aria-label="Commit playback">
+    <div class="summary">
+      <div class="summaryText">
+        <div class="meta"><span id="count"></span><code id="hash"></code><time id="when"></time></div>
+        <h1 id="title"></h1>
+      </div>
+      <div class="metrics">
+        <div>Files<strong id="files"></strong></div>
+        <div>Tracked size<strong id="size"></strong></div>
+        <div>Net change<strong id="delta"></strong></div>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="controls">
+        <button id="prev" aria-label="Previous commit" title="Previous commit (←)"><i data-icon="prev"></i></button>
+        <button id="play" aria-label="Play history" title="Play or pause (Space)"></button>
+        <button id="next" aria-label="Next commit" title="Next commit (→)"><i data-icon="next"></i></button>
+        <button id="speed" title="Change playback speed" aria-label="Change playback speed">1×</button>
+      </div>
+      <div class="track">
+        <div class="plot">
+          <svg id="chart" aria-hidden="true"></svg>
+          <input id="seek" type="range" min="0" value="0" aria-label="Commit">
+          <span id="tip" hidden></span>
+        </div>
+        <div class="axis"><span id="start"></span><span>Tracked size by commit</span><span id="end"></span></div>
+      </div>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="card tree" aria-label="Repository explorer">
+      <div class="toolbar">
+        <div class="toggle" aria-label="View">
+          <button id="mapButton" aria-label="Treemap" title="Treemap"><i data-icon="map"></i></button>
+          <button id="listButton" aria-label="File list" title="File list"><i data-icon="list"></i></button>
+        </div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a file" placeholder="Find a file…" autocomplete="off"><kbd>/</kbd></label>
+        <div class="toggle" aria-label="Area represents">
+          <button id="bySize">Size</button><button id="byActivity">Activity</button>
+        </div>
+      </div>
+      <nav id="crumbs" aria-label="Current folder"></nav>
+      <div id="map"></div>
+      <div id="list" hidden></div>
+      <div class="caption"><span id="hint"></span><span id="visible"></span></div>
+    </section>
+    <aside class="card">
+      <div class="tabs">
+        <button id="inspectTab">File inspector</button>
+        <button id="changesTab">Changes <span id="nChanges"></span></button>
+      </div>
+      <div id="details"></div>
+    </aside>
+  </div>
+  <footer><span id="scope"></span><span>← → Step &nbsp; · &nbsp; Space Play / pause &nbsp; · &nbsp; / Search</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle">Reading the replay</h2><button aria-label="Close guide">×</button></form>
+  <p>Drag the timeline or use the arrow keys. Each step follows the first parent of a commit. A merge shows the combined change from its first parent. The curve measures tracked bytes, including binaries, at equally spaced commits.</p>
+  <p><b>Explore.</b> Click a folder heading to zoom, then use the breadcrumb to go back. Select a rectangle to inspect a file. Use the list for tiny or empty files. Search matches paths in the current folder at this step.</p>
+  <p><b>Size</b> weights files by bytes. <b>Activity</b> weights them by commits touching the path so far. Zero weights get one unit for visibility. Colors distinguish sibling groups. Dots mark changes in the current commit.</p>
+  <p><b>Changed together</b> counts commits touching both paths through this step. Changes to more than 50 paths are skipped for this count. Renames start a new path history. A shared commit does not prove a dependency.</p>
+  <p><b>Privacy.</b> The report runs locally. Both HTML and JSON contain paths, dates, commit IDs, sizes and any included subjects. Review them before sharing.</p>
+</dialog>
+<noscript>Enable JavaScript locally to explore this report.</noscript>
+<script type="application/json" id="data"><!-- DATA --></script>
+<script>/* SCRIPT */</script>
+</body>
+</html>
