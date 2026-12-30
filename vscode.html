@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Repo Time Machine</title>
+  <style>:root {
+  --ink: #191a2e;
+  --muted: #65687c;
+  --line: #e3e4ed;
+  --violet: #5838d7;
+  --pale: #f0edff;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f6f7fb; color: var(--ink); font: 14px/1.45 Inter, "Segoe UI", Arial, sans-serif }
+button, input { font: inherit; color: inherit }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; border: 0; background: transparent; padding: 0; border-radius: 7px;
+  font-weight: 600; font-size: 13px;
+}
+button:hover { background: #f0f1f8 }
+button:disabled { opacity: .34; cursor: default }
+:focus-visible { outline: 3px solid #7f68e6; outline-offset: 2px }
+i { display: inline-flex; flex-shrink: 0 }
+.wrap { width: min(94%, 1330px); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+.bar, .brand, .identity, .branch, .actions, .summary, .metrics, .meta,
+.transport, .controls, .axis, .toolbar, .toggle, .search, nav, .caption,
+.tabs, .row, footer, form, .file, .facts, .pair, .jump, .groupTitle { display: flex; align-items: center }
+.bar { gap: 22px; min-height: 68px }
+.brand { gap: 10px; font-size: 18px; font-weight: 750; letter-spacing: -.6px; white-space: nowrap }
+.identity { border-left: 1px solid var(--line); gap: 14px; padding-left: 22px; min-width: 0; flex: 1 }
+.identity strong, #ref, .ellipsis, .title, .name, .tile strong, .tile small, #title {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap
+}
+.identity strong { font-size: 16px }
+.branch { min-width: 0; gap: 5px; color: var(--muted); font: 13px var(--mono) }
+#sample, #nChanges, #hash { background: var(--pale); color: var(--violet); border-radius: 5px; font-size: 12px; padding: 2px 7px; font-weight: 600 }
+.actions { gap: 8px; margin-left: auto }
+.actions button { padding: 8px 13px; height: 35px }
+#export { border: 1px solid #d9dae4; box-shadow: 0 1px 2px #17144b08 }
+.card { background: white; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 2px 4px #22225605; min-width: 0 }
+.time { margin: 24px auto 18px; padding: 22px 25px 17px }
+.summary, .caption, .axis, footer, form, .pair, .jump { justify-content: space-between }
+.summary { gap: 24px }
+.summaryText { min-width: 0 }
+.meta { gap: 12px; color: var(--muted); font-size: 13px }
+#count { color: var(--violet); font-weight: 650 }
+#hash { font-family: var(--mono); background: #f1f2f7; color: #515369; font-weight: 500 }
+h1 { font-size: clamp(20px, 2.2vw, 28px); margin: 6px 0 0; letter-spacing: -.8px; line-height: 1.3 }
+.metrics { gap: 26px; white-space: nowrap; margin-left: auto }
+.metrics div, .facts div { font-size: 12px; color: var(--muted) }
+.metrics div + div { padding-left: 26px; border-left: 1px solid var(--line) }
+.metrics strong { display: block; font-size: 21px; font-weight: 650; letter-spacing: -.6px; color: var(--ink) }
+.up { color: #087b59 !important }
+.down { color: #c23a47 !important }
+.transport { gap: 32px; margin-top: 18px }
+.controls { gap: 9px }
+.controls button { height: 32px; min-width: 30px }
+#play { width: 44px; height: 44px; background: var(--violet); color: white; border-radius: 50%; box-shadow: 0 3px 9px #5434cf30 }
+#play:hover { background: #4523c8 }
+#speed { background: #f3f4f8; min-width: 40px; margin-left: 4px; font-size: 12px }
+.track { flex: 1; min-width: 0 }
+.plot { position: relative; height: 55px; margin-inline: 7px }
+#chart { width: 100%; height: 100%; overflow: visible }
+#seek { position: absolute; inset: 0 -8px; margin: 0; width: calc(100% + 16px); height: 100%; opacity: 0; cursor: ew-resize }
+.plot:focus-within { outline: 2px solid #ae9cf9; border-radius: 6px }
+#tip { position: absolute; bottom: 105%; background: #24223b; color: white; padding: 5px 10px; border-radius: 6px; font-size: 12px; white-space: nowrap; transform: translateX(-50%); pointer-events: none }
+.axis, .caption, footer { font-size: 12px; color: var(--muted); gap: 8px }
+.axis { margin-top: 5px }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(326px, 28%, 380px); gap: 18px }
+.tree { padding: 17px 18px 13px; display: flex; flex-direction: column }
+.toolbar { gap: 12px }
+.toggle { background: #f0f1f6; border-radius: 8px; padding: 3px; gap: 2px }
+.toggle button { height: 30px; min-width: 34px; padding: 0 12px; color: #62657b; border-radius: 6px }
+.toggle:first-child button { padding: 0 8px }
+.toggle [aria-pressed=true] { background: white; color: var(--violet); box-shadow: 0 1px 5px #29264220 }
+.search { border: 1px solid var(--line); height: 36px; padding: 0 10px; border-radius: 8px; gap: 7px; color: var(--muted); min-width: 0; max-width: 300px; flex: 1; margin-right: auto }
+.search input { outline: none; border: none; width: 100%; min-width: 0; font-size: 13px; color: var(--ink) }
+.search:focus-within { border-color: var(--violet) }
+kbd { font: 12px var(--mono); padding: 2px 5px; border-radius: 4px; background: #f6f6fa }
+nav { gap: 7px; margin: 14px 0 10px; overflow: auto; flex-shrink: 0 }
+nav button { font-size: 13px; padding: 2px; max-width: 240px; flex-shrink: 0 }
+nav span { color: var(--muted) }
+nav button:last-child { color: var(--violet) }
+#map, #list { height: clamp(390px, 48vh, 630px); position: relative; flex: 1 0 auto; overflow: hidden }
+#list { overflow: auto; flex: none }
+.group, .tile { position: absolute; overflow: hidden; border-radius: 8px }
+.group { color: var(--tone); background: var(--wash) }
+.groupTitle { position: absolute; width: 100%; height: 30px; padding: 0 9px; justify-content: flex-start; border-radius: 0 }
+.groupTitle:hover, .tile:hover { background: #ffffff60; box-shadow: inset 0 0 0 1.5px var(--tone) }
+.groupTitle small { font-size: 11px; font-weight: 500; margin-left: auto }
+.tile {
+  flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 11px;
+  gap: 2px; border-radius: 5px; background: var(--fill); font-size: 13px;
+}
+.tile strong, .tile small { max-width: 100%; text-align: left }
+.tile small { font-size: 11px; opacity: .86; font-weight: 500 }
+.tile.chosen { color: white; background: var(--tone); box-shadow: inset 0 0 0 2px var(--tone) }
+.tile:focus-visible, .groupTitle:focus-visible { outline-offset: -3px; outline-color: #191a2e }
+.dot { position: absolute; right: 8px; top: 8px; border-radius: 50%; background: currentColor; width: 6px; height: 6px }
+.caption { margin-top: 12px }
+#visible { white-space: nowrap }
+.row { width: 100%; border-bottom: 1px solid #eeeef5; gap: 12px; border-radius: 4px; padding: 10px; text-align: left }
+.row .name { flex: 1; font-weight: 500 }
+.row small { margin-left: auto; font-size: 12px; font-weight: 500; white-space: nowrap }
+.row.chosen { background: var(--pale); color: var(--violet) }
+.tabs { border-bottom: 1px solid var(--line); padding: 0 20px; gap: 21px }
+.tabs button { height: 56px; border-radius: 0; color: var(--muted); border-bottom: 2px solid transparent }
+.tabs [aria-pressed=true] { color: var(--violet); border-color: var(--violet) }
+#details { padding: 20px; overflow: auto; max-height: calc(clamp(390px, 48vh, 630px) + 74px) }
+.file { gap: 11px }
+.file .icon { border-radius: 10px; background: var(--pale); color: var(--violet); padding: 10px }
+.file div { min-width: 0 }
+.file strong { font-size: 17px; letter-spacing: -.3px; display: block }
+.file small { font: 12px var(--mono); color: var(--muted); display: block; margin-top: 2px }
+.facts { margin: 18px 0 0; gap: 22px }
+.facts strong { display: block; color: var(--ink); font-size: 16px; margin-top: 2px }
+h3 { font-size: 13px; margin: 17px 0 9px; letter-spacing: -.1px }
+.spark { display: flex; height: 49px; gap: 2px; align-items: flex-end }
+.spark button { background: #ddd6fc; min-height: 2px; flex: 1; border-radius: 3px 3px 0 0 }
+.spark button.touch { background: #9179ed }
+.spark button:hover, .spark button:last-child { background: var(--violet) }
+.section { border-top: 1px solid var(--line); margin-top: 17px }
+.pair, .jump { width: 100%; gap: 12px; padding: 6px 3px; text-align: left; font-weight: 500 }
+.pair small, .jump small { color: var(--muted); font-size: 12px; white-space: nowrap }
+.pair .ellipsis { font-family: var(--mono); font-size: 12px }
+.jump .ellipsis { font-size: 13px }
+.kind { font: bold 12px var(--mono); min-width: 22px; padding: 3px; border-radius: 4px; color: var(--violet); background: var(--pale); text-align: center }
+.kind.delete { color: #b13547; background: #ffebeb }
+.kind.add { color: #097151; background: #def7ee }
+.empty, .note { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 }
+.empty { display: grid; place-items: center; height: 100%; text-align: center; min-height: 150px }
+footer { padding: 16px 2px 24px; flex-wrap: wrap }
+dialog { border: 0; border-radius: 14px; width: min(92%, 520px); color: var(--ink); padding: 26px; line-height: 1.55 }
+dialog::backdrop { background: #1a19384f }
+dialog h2 { margin: 0 }
+dialog button { font-size: 22px; width: 30px }
+dialog p:last-child { margin-bottom: 0 }
+@media (max-width: 960px) {
+  .metrics { gap: 14px }
+  .metrics div + div { padding-left: 14px }
+  .workspace { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px }
+  .toolbar { gap: 6px }
+  .toggle button { padding: 0 8px }
+  .actions span, kbd { display: none }
+  .tile { font-size: 12px; padding: 0 6px }
+}
+@media (max-width: 800px) {
+  .workspace { display: block }
+  aside { margin-top: 14px }
+  #details { max-height: 520px }
+  .summary { flex-wrap: wrap; gap: 14px }
+  .metrics { margin-left: 0 }
+  .summaryText { width: 100% }
+  #title { white-space: normal; overflow-wrap: anywhere }
+  .time { margin-top: 15px; padding: 17px }
+  .transport { gap: 16px }
+  .bar { gap: 12px; flex-wrap: wrap; padding: 12px 0 }
+  .identity { padding-left: 12px }
+}
+@media (max-width: 600px) {
+  .identity { order: 3; flex-basis: 100%; border: none; padding: 0 }
+  .transport { flex-direction: column-reverse; gap: 12px }
+  .track { width: 100% }
+  .controls { gap: 16px }
+  .metrics strong { font-size: 17px }
+  .metrics div + div { padding-left: 12px }
+  .meta, .axis, .caption { font-size: 11px }
+  .tree { padding: 12px }
+  .toolbar { flex-wrap: wrap; justify-content: space-between }
+  .search { flex-basis: 100%; order: 3; max-width: none }
+  #map, #list { height: 430px }
+  .groupTitle small { display: none }
+  .tile { font-size: 11px }
+  .actions button { padding: 8px }
+  .brand { font-size: 16px }
+  footer span:last-child { display: none }
+}
+
+    .gallery {display:flex; gap:5px; flex-wrap:wrap; margin:16px 0 0}
+    .gallery b {font-size:12px; margin-right:8px; color:var(--muted)}
+    .gallery a {text-decoration:none; padding:6px 10px; border-radius:7px;
+      font-size:13px; font-weight:600; color:var(--ink)}
+    .gallery a:hover {background:#eae5ff}
+    .gallery a[aria-current] {color:white; background:var(--violet)}
+    .gallery .source {margin-left:auto; color:var(--violet)}
+    .notice {font-size:13px; color:#555975; margin:10px 0}
+    .time {margin-top:14px}
+    @media(max-width:600px){.gallery b {display:none}.gallery a{font-size:12px;padding:5px}}
+    </style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#5636da"/>
+        <path d="M17 8 6 16l11 8z" fill="#fff"/><path d="M25 8 14 16l11 8z" fill="#bcb0ff"/>
+      </svg>Repo Time Machine
+    </div>
+    <div class="identity"><strong id="repo"></strong><span class="branch"><i data-icon="branch"></i><span id="ref"></span></span><span id="sample" hidden>Demo</span></div>
+    <div class="actions">
+      <button id="help" title="How to read the report" aria-label="Guide"><i data-icon="help"></i><span>Guide</span></button>
+      <button id="export" aria-label="Export JSON" title="Download the report data"><i data-icon="download"></i><span>Export JSON</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><nav class="gallery" aria-label="Sample repositories"><b>Explore</b><a href="index.html">Atlas demo</a><a href="linux.html">Linux</a><a href="react.html">React</a><a href="cpython.html">CPython</a><a href="vscode.html" aria-current="page">VS Code</a><a href="django.html">Django</a><a class="source" href="https://github.com/syedfuraat-dev/repo-time-machine">GitHub ↗</a></nav><p class="notice">Sample of 31 most frequently changed paths across 30 first-parent commits ending at 1.96.0. All metrics describe this sample only.</p>
+  <section class="card time" aria-label="Commit playback">
+    <div class="summary">
+      <div class="summaryText">
+        <div class="meta"><span id="count"></span><code id="hash"></code><time id="when"></time></div>
+        <h1 id="title"></h1>
+      </div>
+      <div class="metrics">
+        <div>Files<strong id="files"></strong></div>
+        <div>Tracked size<strong id="size"></strong></div>
+        <div>Net change<strong id="delta"></strong></div>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="controls">
+        <button id="prev" aria-label="Previous commit" title="Previous commit (←)"><i data-icon="prev"></i></button>
+        <button id="play" aria-label="Play history" title="Play or pause (Space)"></button>
+        <button id="next" aria-label="Next commit" title="Next commit (→)"><i data-icon="next"></i></button>
+        <button id="speed" title="Change playback speed" aria-label="Change playback speed">1×</button>
+      </div>
+      <div class="track">
+        <div class="plot">
+          <svg id="chart" aria-hidden="true"></svg>
+          <input id="seek" type="range" min="0" value="0" aria-label="Commit">
+          <span id="tip" hidden></span>
+        </div>
+        <div class="axis"><span id="start"></span><span>Tracked size by commit</span><span id="end"></span></div>
+      </div>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="card tree" aria-label="Repository explorer">
+      <div class="toolbar">
+        <div class="toggle" aria-label="View">
+          <button id="mapButton" aria-label="Treemap" title="Treemap"><i data-icon="map"></i></button>
+          <button id="listButton" aria-label="File list" title="File list"><i data-icon="list"></i></button>
+        </div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a file" placeholder="Find a file…" autocomplete="off"><kbd>/</kbd></label>
+        <div class="toggle" aria-label="Area represents">
+          <button id="bySize">Size</button><button id="byActivity">Activity</button>
+        </div>
+      </div>
+      <nav id="crumbs" aria-label="Current folder"></nav>
+      <div id="map"></div>
+      <div id="list" hidden></div>
+      <div class="caption"><span id="hint"></span><span id="visible"></span></div>
+    </section>
+    <aside class="card">
+      <div class="tabs">
+        <button id="inspectTab">File inspector</button>
+        <button id="changesTab">Changes <span id="nChanges"></span></button>
+      </div>
+      <div id="details"></div>
+    </aside>
+  </div>
+  <footer><span id="scope"></span><span>← → Step &nbsp; · &nbsp; Space Play / pause &nbsp; · &nbsp; / Search</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle">Reading the replay</h2><button aria-label="Close guide">×</button></form>
+  <p>Drag the timeline or use the arrow keys. Each step follows the first parent of a commit. A merge shows the combined change from its first parent. The curve measures tracked bytes, including binaries, at equally spaced commits.</p>
+  <p><b>Explore.</b> Click a folder heading to zoom, then use the breadcrumb to go back. Select a rectangle to inspect a file. Use the list for tiny or empty files. Search matches paths in the current folder at this step.</p>
+  <p><b>Size</b> weights files by bytes. <b>Activity</b> weights them by commits touching the path so far. Zero weights get one unit for visibility. Colors distinguish sibling groups. Dots mark changes in the current commit.</p>
+  <p><b>Changed together</b> counts commits touching both paths through this step. Changes to more than 50 paths are skipped for this count. Renames start a new path history. A shared commit does not prove a dependency.</p>
+  <p><b>Privacy.</b> The report runs locally. Both HTML and JSON contain paths, dates, commit IDs, sizes and any included subjects. Review them before sharing.</p>
+</dialog>
+<noscript>Enable JavaScript locally to explore this report.</noscript>
+<script type="application/json" id="data">{"version":1,"name":"vscode","ref":"1.96.0","shallow":true,"base":{"src/main.ts":21765,"src/vs/base/browser/ui/codicons/codicon/codicon.ttf":81808,"src/vs/base/common/codiconsLibrary.ts":27685,"src/vs/base/parts/request/common/request.ts":1440,"src/vs/base/parts/request/common/requestImpl.ts":2996,"src/vs/workbench/browser/parts/statusbar/media/statusbarpart.css":8158,"src/vs/workbench/browser/parts/statusbar/statusbarPart.ts":32372,"src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css":16052,"src/vs/workbench/contrib/chat/browser/actions/chatActions.ts":22716,"src/vs/workbench/contrib/chat/browser/actions/chatContextActions.ts":34637,"src/vs/workbench/contrib/chat/browser/chat.contribution.ts":20517,"src/vs/workbench/contrib/chat/browser/chatContentParts/chatMarkdownContentPart.ts":18734,"src/vs/workbench/contrib/chat/browser/chatContentParts/chatQuotaExceededPart.ts":3936,"src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts":27127,"src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingService.ts":23489,"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts":11315,"src/vs/workbench/contrib/chat/browser/chatSetup.ts":42995,"src/vs/workbench/contrib/chat/browser/chatViewPane.ts":12620,"src/vs/workbench/contrib/chat/browser/media/chat.css":40116,"src/vs/workbench/contrib/chat/browser/media/chatViewSetup.css":1441,"src/vs/workbench/contrib/chat/common/chatContextKeys.ts":7065,"src/vs/workbench/contrib/files/browser/views/explorerViewer.ts":80509,"src/vs/workbench/contrib/inlineChat/browser/inlineChatCurrentLine.ts":12786,"src/vs/workbench/contrib/notebook/browser/contrib/multicursor/notebookMulticursor.ts":47677,"src/vs/workbench/contrib/testing/common/testResult.ts":21203,"src/vs/workbench/contrib/testing/common/testResultService.ts":8558,"src/vs/workbench/contrib/testing/test/common/testResultService.test.ts":14253,"src/vs/workbench/contrib/testing/test/common/testResultStorage.test.ts":3744,"src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts":37091,"src/vs/workbench/services/statusbar/browser/statusbar.ts":5948},"commits":[{"id":"c59c59ba4ece06dd2153d73f94c5ffd0632d0ffd","date":"2024-12-05","subject":"fix: remove chat edits file suggestions when working set is emptied (#235433)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingActions.ts","kind":"edit","size":27630,"before":27127}],"files":30,"bytes":691256},{"id":"039b3503ca9f43d1e9b2dd2b89206414c722500b","date":"2024-12-05","subject":"Fix chat editor overflow (#235212)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatViewPane.ts","kind":"edit","size":12876,"before":12620}],"files":30,"bytes":691512},{"id":"3bb6b62e8d92436c09b6a08f320217a6f0fb8228","date":"2024-12-05","subject":"chat - setup tweaks (#235432)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":42919,"before":42995}],"files":30,"bytes":691436},{"id":"3781e5f084838b16d9bb16998cd476f232b2ff5f","date":"2024-12-05","subject":"fix: don't filter suggested files from Add Files picker (#235431)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/actions/chatContextActions.ts","kind":"edit","size":34740,"before":34637}],"files":30,"bytes":691539},{"id":"ac49e440694c6cf34b09c226deb399a50f064d97","date":"2024-12-05","subject":"mention GH account (#235438)","changes":[{"path":"src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts","kind":"edit","size":37116,"before":37091}],"files":30,"bytes":691564},{"id":"f9e82a4890b75adf818caf5914865e8615020cf9","date":"2024-12-05","subject":"fix: align chat editing progress spinner with text (#235439)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/media/chat.css","kind":"edit","size":40116,"before":40116}],"files":30,"bytes":691564},{"id":"9452402131b8a691d3f4aad10e956aead8d698c1","date":"2024-12-05","subject":"fix: correct hover for chat editing code block pill with one insertion/deletion (#235440)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatContentParts/chatMarkdownContentPart.ts","kind":"edit","size":18730,"before":18734}],"files":30,"bytes":691560},{"id":"03b64eb40c23711f6f5be5adb88990729d85d81d","date":"2024-12-05","subject":"Use new copilot-large icon (#235442)","changes":[{"path":"src/vs/base/browser/ui/codicons/codicon/codicon.ttf","kind":"edit","size":82204,"before":81808},{"path":"src/vs/base/common/codiconsLibrary.ts","kind":"edit","size":27735,"before":27685},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":42924,"before":42919}],"files":30,"bytes":692011},{"id":"14b81ef6fe1c3ac40b1f7f0d60ffde57bc1318a4","date":"2024-12-06","subject":"shorten the main walkthrough (#235447)","changes":[{"path":"src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts","kind":"edit","size":38012,"before":37116}],"files":30,"bytes":692907},{"id":"6287936e02750767221492eb144931a234e90208","date":"2024-12-05","subject":"Better condition for chat welcome view (#235443)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":43140,"before":42924},{"path":"src/vs/workbench/contrib/chat/browser/chatViewPane.ts","kind":"edit","size":12817,"before":12876}],"files":30,"bytes":693064},{"id":"c8f53ea748dcbbd12ff40d7f944e516d9cd36746","date":"2024-12-06","subject":"chat - some fixes to setup and quotas (#235457)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts","kind":"edit","size":11639,"before":11315},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":43736,"before":43140}],"files":30,"bytes":693984},{"id":"846621dc4b2fb39c6bb3e06e98dbe319afc71e35","date":"2024-12-06","subject":"update codicons for release/1.96 (#235470)","changes":[{"path":"src/vs/base/browser/ui/codicons/codicon/codicon.ttf","kind":"edit","size":82588,"before":82204},{"path":"src/vs/base/common/codiconsLibrary.ts","kind":"edit","size":27800,"before":27735}],"files":30,"bytes":694433},{"id":"99ef746791fa6bef3647ec4fae43231c49b8972d","date":"2024-12-06","subject":"chat - some setup and quotas tweaks (#235484)","changes":[{"path":"src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css","kind":"edit","size":15904,"before":16052},{"path":"src/vs/workbench/contrib/chat/browser/actions/chatActions.ts","kind":"edit","size":23266,"before":22716},{"path":"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts","kind":"edit","size":11644,"before":11639},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":44187,"before":43736}],"files":30,"bytes":695291},{"id":"83c06ce07464da29b485acfe591120c9c1ee4fca","date":"2024-12-06","subject":"Fix explorer find rerender error and related issue (#235491)","changes":[{"path":"src/vs/workbench/contrib/files/browser/views/explorerViewer.ts","kind":"edit","size":80549,"before":80509}],"files":30,"bytes":695331},{"id":"81828ea7d24d3ba48f5453d05b1e7ede4886f7b9","date":"2024-12-06","subject":"Ben/active-ocelot (#235494) (#235496)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts","kind":"edit","size":12248,"before":11644},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":44185,"before":44187}],"files":30,"bytes":695933},{"id":"f05250e5e80a6bd9aac5981a8511bc5d00f25cec","date":"2024-12-06","subject":"Ben/compact-donkey (#235503)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chat.contribution.ts","kind":"edit","size":20559,"before":20517}],"files":30,"bytes":695975},{"id":"0b70bdaceb71ff560a9c637d59346faef530bf93","date":"2024-12-06","subject":"Candidate: NB multiselect undo/redo fix (#235522)","changes":[{"path":"src/vs/workbench/contrib/notebook/browser/contrib/multicursor/notebookMulticursor.ts","kind":"edit","size":47489,"before":47677}],"files":30,"bytes":695787},{"id":"9d2d734b37e06d2133c862e774c38e61280f8f56","date":"2024-12-06","subject":"fix: validate chat session ID before trying to create an editing session from it (#235519)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingService.ts","kind":"edit","size":23550,"before":23489}],"files":30,"bytes":695848},{"id":"e8e69d3d3901485d83a1043cbfc5516d35756e10","date":"2024-12-06","subject":"Require offerSetup set to show CC icon for entitled user (#235518)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/actions/chatActions.ts","kind":"edit","size":23297,"before":23266}],"files":30,"bytes":695879},{"id":"b18e7a700033b39ed2c3975759b6327c8205f958","date":"2024-12-07","subject":"chat setup & quota tweaks (#235550)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/actions/chatActions.ts","kind":"edit","size":23194,"before":23297},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":41302,"before":44185},{"path":"src/vs/workbench/contrib/chat/browser/media/chatViewSetup.css","kind":"edit","size":1230,"before":1441},{"path":"src/vs/workbench/contrib/chat/common/chatContextKeys.ts","kind":"edit","size":6947,"before":7065}],"files":30,"bytes":692564},{"id":"9a5948c359309f64b120340ff766397e954ab157","date":"2024-12-09","subject":"Chat setup tweaks (#235606)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatContentParts/chatQuotaExceededPart.ts","kind":"edit","size":3658,"before":3936},{"path":"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts","kind":"edit","size":11296,"before":12248},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":43419,"before":41302},{"path":"src/vs/workbench/contrib/chat/browser/media/chatViewSetup.css","kind":"edit","size":1232,"before":1230}],"files":30,"bytes":693453},{"id":"fe505be54736041879174704f51112a3d7a92392","date":"2024-12-09","subject":"fix: synchronous script loading from web workers of extensions (#235492)","changes":[{"path":"src/main.ts","kind":"edit","size":21890,"before":21765}],"files":30,"bytes":693578},{"id":"3d7aab334d3ff8fc7e365b65f71022b9370cc097","date":"2024-12-09","subject":"makes inline chat hint stable wrt blame decoration (#235497) (#235598)","changes":[{"path":"src/vs/workbench/contrib/inlineChat/browser/inlineChatCurrentLine.ts","kind":"edit","size":12943,"before":12786}],"files":30,"bytes":693735},{"id":"9e67a1dad5d030b5e2d4a1bb70f12c82287135db","date":"2024-12-09","subject":"Use `disregardIgnoreFiles` in file search queries (#235502)","changes":[{"path":"src/vs/workbench/contrib/files/browser/views/explorerViewer.ts","kind":"edit","size":80658,"before":80549}],"files":30,"bytes":693844},{"id":"f7600d43c2bcce378b2daa0596abf462ac3aac4d","date":"2024-12-09","subject":"chat - disable cache for requests (#235673) (#235674)","changes":[{"path":"src/vs/base/parts/request/common/request.ts","kind":"edit","size":1569,"before":1440},{"path":"src/vs/base/parts/request/common/requestImpl.ts","kind":"edit","size":3106,"before":2996},{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":43443,"before":43419}],"files":30,"bytes":694107},{"id":"466ebb572b1bda32224b69257b5d206605d9898d","date":"2024-12-09","subject":"chat - indicate quota hit in `prominent` status (#235637) (#235658)","changes":[{"path":"src/vs/workbench/browser/parts/statusbar/media/statusbarpart.css","kind":"edit","size":8762,"before":8158},{"path":"src/vs/workbench/browser/parts/statusbar/statusbarPart.ts","kind":"edit","size":34171,"before":32372},{"path":"src/vs/workbench/contrib/chat/browser/chatQuotasService.ts","kind":"edit","size":11466,"before":11296},{"path":"src/vs/workbench/services/statusbar/browser/statusbar.ts","kind":"edit","size":6246,"before":5948}],"files":30,"bytes":696978},{"id":"54b43c55104fc93cb5a5a833b102a874a7a1597f","date":"2024-12-09","subject":"Don't register chat setup setting (#235675)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chat.contribution.ts","kind":"edit","size":20579,"before":20559}],"files":30,"bytes":696998},{"id":"475acb4b9bdd77d4204224990bf288ed5bfe6b0e","date":"2024-12-09","subject":"update wording, add svg (#235668) (#235681)","changes":[{"path":"src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts","kind":"edit","size":38127,"before":38012},{"path":"src/vs/workbench/contrib/welcomeGettingStarted/common/media/multi-file-edits.svg","kind":"add","size":1656047,"before":null}],"files":31,"bytes":2353160},{"id":"794c293bb5dbd64c349dec21163f832172acee2e","date":"2024-12-10","subject":"testing: sort completed tests by start sequence, not completion time (#235759)","changes":[{"path":"src/vs/workbench/contrib/testing/common/testResult.ts","kind":"edit","size":21242,"before":21203},{"path":"src/vs/workbench/contrib/testing/common/testResultService.ts","kind":"edit","size":8948,"before":8558},{"path":"src/vs/workbench/contrib/testing/test/common/testResultService.test.ts","kind":"edit","size":14363,"before":14253},{"path":"src/vs/workbench/contrib/testing/test/common/testResultStorage.test.ts","kind":"edit","size":3750,"before":3744}],"files":31,"bytes":2353705},{"id":"138f619c86f1199955d53b4166bef66ef252935c","date":"2024-12-10","subject":"Remove quota wording  (#235775)","changes":[{"path":"src/vs/workbench/contrib/chat/browser/chatSetup.ts","kind":"edit","size":43389,"before":43443},{"path":"src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts","kind":"edit","size":38067,"before":38127}],"files":31,"bytes":2353591}],"limited":true,"sampled":31}</script>
+<script>"use strict";
+
+const $ = id => document.getElementById(id);
+const report = JSON.parse($("data").textContent);
+const commits = report.commits;
+const last = commits.length - 1;
+const icons = {
+  branch: "M6 3v12m0 0a3 3 0 1 0 .1 0M18 9a3 3 0 1 0-.1 0M6 15c7 0 12-1 12-6",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.5 1-2 1.2-2 2.7M12 17v.1",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  prev: "M5 5v14M19 5 9 12l10 7Z",
+  next: "M19 5v14M5 5l10 7-10 7Z",
+  play: "M7 4v16l12-8Z", pause: "M6 5h4v14H6zM14 5h4v14h-4z",
+  map: "M3 4h18v16H3zM11 4v16m0-9h10",
+  list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+  folder: "M3 5h7l2 3h9v12H3z",
+  file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
+};
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function svg(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+  return node;
+}
+function icon(name, size = 16) {
+  const image = svg("svg", {width: size, height: size, viewBox: "0 0 24 24",
+    "aria-hidden": "true", fill: ["play", "pause"].includes(name) ? "currentColor" : "none",
+    stroke: "currentColor", "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  image.append(svg("path", {d: icons[name]}));
+  return image;
+}
+function button(cls, label, action) {
+  const node = el("button", cls);
+  node.title = label;
+  node.setAttribute("aria-label", label);
+  node.onclick = action;
+  return node;
+}
+const bytes = n => {
+  const i = Math.min(4, Math.floor(Math.log2(Math.max(1, n)) / 10));
+  return Number((n / 1024 ** i).toFixed(1)) + " " + ["B","KiB","MiB","GiB","TiB"][i];
+};
+const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + bytes(Math.abs(n));
+const day = i => new Date(commits[i].date + "T00:00:00Z").toLocaleDateString("en-US",
+  {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const subject = i => commits[i].subject || "Commit " + commits[i].id.slice(0, 8);
+const basename = path => path.split("/").pop();
+const totalBase = Object.values(report.base).reduce((n, size) => n + size, 0);
+const state = {index: last, folder: "", selected: null, activity: false, list: false, changes: false};
+let timer = null, speed = 1, live, touches, changed;
+
+// Keep one materialized snapshot. Advancing by one frame costs only that delta.
+let built = -1;
+function reset() {
+  live = new Map(Object.entries(report.base));
+  touches = new Map();
+  built = -1;
+}
+function touch(path, i, size) {
+  if (!touches.has(path)) touches.set(path, []);
+  touches.get(path).push({i, size});
+}
+function snapshot(i) {
+  if (!live || i < built) reset();
+  while (built < i) {
+    const batch = commits[++built].changes;
+    for (const c of batch) {
+      if (c.old || c.kind === "delete") {
+        live.delete(c.old || c.path);
+        touch(c.old || c.path, built, 0);
+      }
+    }
+    for (const c of batch) {
+      if (c.kind !== "delete") {
+        live.set(c.path, c.size);
+        touch(c.path, built, c.size);
+      }
+    }
+  }
+  changed = new Set(commits[i].changes.map(c => c.path));
+}
+
+// Timeline x is commit order, independent of clock skew and long idle periods.
+function drawTimeline() {
+  const chart = $("chart");
+  const w = chart.clientWidth, h = chart.clientHeight;
+  const peak = commits.reduce((max, c) => Math.max(max, c.bytes), 1);
+  const x = i => last ? w * i / last : w;
+  const y = i => h - 2 - (h - 9) * commits[i].bytes / peak;
+  const line = commits.map((_, i) => x(i) + "," + y(i)).join(" ");
+  const start = last ? "" : "0," + y(0) + " ";
+  const gradient = svg("linearGradient", {id:"fade", x2:"0", y2:"1"});
+  gradient.append(svg("stop", {offset:0, "stop-color":"#b8a4ff", "stop-opacity":.55}),
+                  svg("stop", {offset:1, "stop-color":"#eae5ff", "stop-opacity":.25}));
+  chart.replaceChildren(gradient);
+  for (let i = 0; i <= 10; i++) {
+    chart.append(svg("line", {x1:w*i/10, x2:w*i/10, y1:0, y2:h, stroke:"#ecebf4", "stroke-dasharray":"3 3"}));
+  }
+  chart.append(svg("polygon", {points:"0,"+h+" "+start+line+" "+w+","+h, fill:"url(#fade)"}),
+               svg("polyline", {points:start+line, fill:"none", stroke:"#7051df", "stroke-width":2.3, "stroke-linejoin":"round"}));
+  const pos = x(state.index);
+  chart.append(svg("rect", {x:pos, y:0, width:w-pos, height:h, fill:"white", opacity:.6}),
+               svg("line", {x1:pos, x2:pos, y1:0, y2:h, stroke:"#5636da", "stroke-width":2}),
+               svg("circle", {cx:pos, cy:y(state.index), r:5.8, fill:"#5636da", stroke:"white", "stroke-width":2}));
+}
+
+function updateHeader() {
+  const i = state.index, c = commits[i];
+  const diff = c.bytes - (i ? commits[i-1].bytes : totalBase);
+  $("count").textContent = "Commit " + (i + 1) + " of " + commits.length;
+  $("hash").textContent = c.id.slice(0, 8);
+  $("hash").title = c.id;
+  $("when").textContent = day(i);
+  $("title").textContent = $("title").title = subject(i);
+  $("size").textContent = bytes(c.bytes);
+  $("files").textContent = c.files.toLocaleString("en-US");
+  $("delta").textContent = signed(diff);
+  $("delta").className = diff < 0 ? "down" : diff > 0 ? "up" : "";
+  $("prev").disabled = !i;
+  $("next").disabled = i === last;
+  $("seek").value = i;
+  $("seek").setAttribute("aria-valuetext", (i+1) + " of " + commits.length + ", " + subject(i));
+  $("nChanges").textContent = c.changes.length;
+  drawTimeline();
+}
+
+// Binary treemap: partition a descending list near half of the weight and
+// split along the longer axis. Keep each directory in a single rectangle.
+function partition(items, x, y, w, h, draw) {
+  if (!items.length || w < 1 || h < 1) return;
+  if (items.length === 1) return draw(items[0], x, y, w, h);
+  const total = items.reduce((n, item) => n + item.weight, 0);
+  let a = items[0].weight, cut = 1;
+  while (cut < items.length - 1 && Math.abs(2*(a+items[cut].weight)-total) < Math.abs(2*a-total)) {
+    a += items[cut++].weight;
+  }
+  const vertical = w >= h;
+  const edge = Math.round((vertical ? w : h) * a / total);
+  partition(items.slice(0,cut), x, y, vertical ? edge : w, vertical ? h : edge, draw);
+  partition(items.slice(cut), vertical ? x+edge : x, vertical ? y : y+edge,
+            vertical ? w-edge : w, vertical ? h : h-edge, draw);
+}
+
+const palette = [
+  ["#5130b8", "#efebff", "#d6cbff"], ["#076659", "#dff6ef", "#ace9d6"],
+  ["#2355a0", "#e7f1ff", "#bfdcff"], ["#944116", "#fff0df", "#ffcfab"],
+  ["#96385f", "#ffedf4", "#fac8dc"], ["#505874", "#eef0f7", "#dbe0ee"],
+  ["#785808", "#fff8d8", "#f9e793"]
+];
+const folders = new Map();
+function colors(key) {
+  if (!key) return palette[5];
+  if (!folders.has(key)) folders.set(key, folders.size % palette.length);
+  return palette[folders.get(key)];
+}
+function place(node, x, y, w, h) {
+  Object.assign(node.style, {left:x+"px", top:y+"px", width:w+"px", height:h+"px"});
+}
+function openFolder(folder) {
+  state.folder = folder;
+  $("find").value = "";
+  drawFiles();
+}
+function choose(path) {
+  pause();
+  state.selected = path;
+  state.changes = false;
+  if (!path.startsWith(state.folder) || !path.toLowerCase().includes($("find").value.toLowerCase())) {
+    state.folder = "";
+    $("find").value = "";
+  }
+  markSelection();
+  drawInspector();
+  if (window.innerWidth <= 800) $("details").parentElement.scrollIntoView({block:"nearest"});
+}
+function markSelection() {
+  for (const node of document.querySelectorAll("[data-path]")) {
+    const active = node.dataset.path === state.selected;
+    node.classList.toggle("chosen", active);
+    node.setAttribute("aria-pressed", active);
+  }
+}
+function valueLabel(f) {
+  return state.activity ? f.count + (f.count === 1 ? " touch" : " touches") : bytes(f.size);
+}
+function renderGroup(group, x, y, width, height) {
+  if (width < 7 || height < 7) return;
+  const box = el("div", "group");
+  const [tone, wash, fill] = colors(group.name);
+  for (const [k, v] of Object.entries({tone, wash, fill})) box.style.setProperty("--"+k, v);
+  place(box, x+2, y+2, width-4, height-4);
+  const head = group.name && height > 58 && width > 65 ? 30 : 4;
+  if (head === 30) {
+    const top = button("groupTitle", "Open " + group.name, () => openFolder(state.folder + group.name + "/"));
+    top.append(icon("folder", 15), el("span", "name", group.name));
+    if (width > 135) top.append(el("small", "", group.items.length + (group.items.length === 1 ? " file" : " files")));
+    box.append(top);
+  }
+  partition(group.items, 4, head, width-12, height-head-8, (f, a, b, w, h) => {
+    if (w < 4 || h < 4) return;
+    const tile = button("tile", f.path + " · " + valueLabel(f), () => choose(f.path));
+    tile.dataset.path = f.path;
+    place(tile, a+1, b+1, w-2, h-2);
+    if (w > 43 && h > 22) tile.append(el("strong", "", f.path.slice(state.folder.length+group.name.length+(group.name ? 1 : 0))));
+    if (w > 72 && h > 52) tile.append(el("small", "", valueLabel(f)));
+    if (changed.has(f.path) && w > 30 && h > 45) tile.append(el("span","dot"));
+    box.append(tile);
+  });
+  $("map").append(box);
+}
+function drawFiles() {
+  const query = $("find").value.toLowerCase();
+  const list = state.list || !!query;
+  $("map").hidden = list;
+  $("list").hidden = !list;
+  $("map").replaceChildren();
+  $("list").replaceChildren();
+  for (const [id, active] of [["mapButton", !list], ["listButton", list],
+      ["bySize", !state.activity], ["byActivity", state.activity]]) $(id).setAttribute("aria-pressed", active);
+  const root = button("", "Repository root", () => openFolder(""));
+  root.append(icon("folder"), el("strong", "name", report.name));
+  $("crumbs").replaceChildren(root);
+  let parent = "";
+  for (const name of state.folder.split("/").filter(Boolean)) {
+    parent += name + "/";
+    const path = parent;
+    const crumb = button("", path, () => openFolder(path));
+    crumb.append(el("strong", "name", name));
+    $("crumbs").append(el("span","","/"), crumb);
+  }
+  const entries = [];
+  for (const [path, size] of live) {
+    if (!path.startsWith(state.folder) || !path.toLowerCase().includes(query)) continue;
+    const count = touches.get(path)?.length || 0;
+    const metric = state.activity ? count : size;
+    entries.push({path, size, count, metric, weight:Math.max(1,metric)});
+  }
+  entries.sort((a,b) => b.metric - a.metric || a.path.localeCompare(b.path));
+  $("visible").textContent = entries.length + " of " + live.size + " files";
+  $("hint").textContent = list ? "Select a file to inspect its history" :
+    (state.activity ? "Area by commits" : "Area by bytes") + "  ·  Dots mark changes";
+  if (!entries.length) {
+    $(list ? "list" : "map").append(el("p","empty", query ? "No matching files at this commit." :
+      "No files here at this commit."));
+  } else if (list) {
+    const fragment = document.createDocumentFragment();
+    for (const f of entries) {
+      const row = button("row", f.path, () => choose(f.path));
+      row.dataset.path = f.path;
+      row.append(icon("file"), el("span","name", f.path), el("small","",valueLabel(f)));
+      fragment.append(row);
+    }
+    $("list").append(fragment);
+  } else {
+    const groups = new Map();
+    for (const f of entries) {
+      const rel = f.path.slice(state.folder.length);
+      const name = rel.includes("/") ? rel.split("/")[0] : "";
+      if (!groups.has(name)) groups.set(name,{name, weight:0, items:[]});
+      const group = groups.get(name);
+      group.weight += f.weight;
+      group.items.push(f);
+    }
+    const ordered = Array.from(groups.values()).sort((a,b) => b.weight - a.weight);
+    partition(ordered, 0, 0, $("map").clientWidth, $("map").clientHeight, renderGroup);
+  }
+  markSelection();
+}
+
+function related(path, history) {
+  const counts = new Map();
+  for (const {i} of history) {
+    const batch = commits[i].changes;
+    if (batch.length > 50) continue;
+    for (const {path: other} of batch) {
+      if (other !== path && live.has(other)) counts.set(other, (counts.get(other) || 0) + 1);
+    }
+  }
+  return Array.from(counts).sort(([a,x],[b,y]) => y-x || a.localeCompare(b)).slice(0,3);
+}
+
+function sparkline(path, history) {
+  const graph = el("div","spark");
+  const peak = history.reduce((max, c) => Math.max(max,c.size), Math.max(1,report.base[path] || 0));
+  const byIndex = new Map(history.map(t => [t.i,t.size]));
+  let size = report.base[path] || 0;
+  // Cap the number of buttons, sampling each bucket at its final commit.
+  const step = Math.ceil((state.index+1)/60);
+  let touched = false;
+  for (let i = 0; i <= state.index; i++) {
+    if (byIndex.has(i)) {
+      touched = true;
+      size = byIndex.get(i);
+    }
+    if ((i+1)%step && i !== state.index) continue;
+    const bar = button(touched ? "touch" : "", day(i) + " · " + bytes(size), () => go(i));
+    bar.style.height = (100*size/peak) + "%";
+    graph.append(bar);
+    touched = false;
+  }
+  return graph;
+}
+
+function drawChanges(panel) {
+  const batch = commits[state.index].changes;
+  panel.append(el("p","note","Changes against the first parent. Deleted files open at the previous step when available."));
+  if (!batch.length) panel.append(el("p","empty","No tracked paths changed."));
+  for (const c of batch) {
+    const removed = c.kind === "delete";
+    const name = c.old ? c.old + " → " + c.path : c.path;
+    const row = button("row", c.kind + " " + name, () => {
+      if (removed) go(state.index-1);
+      choose(c.path);
+    });
+    row.disabled = removed && !state.index;
+    row.append(el("span","kind "+c.kind, {add:"A", edit:"M", rename:"R", delete:"D"}[c.kind]),
+               el("span","name",name), el("small","",signed(c.size-(c.before || 0))));
+    panel.append(row);
+  }
+}
+
+function drawInspector() {
+  $("inspectTab").setAttribute("aria-pressed", !state.changes);
+  $("changesTab").setAttribute("aria-pressed", state.changes);
+  const panel = $("details");
+  panel.replaceChildren();
+  panel.scrollTop = 0;
+  if (state.changes) return drawChanges(panel);
+  const path = state.selected;
+  if (!path || !live.has(path)) {
+    panel.append(el("p","empty","Select a file on the map or in the list."));
+    return;
+  }
+  const history = touches.get(path) || [];
+  const file = el("div","file"), emblem = el("i","icon"), text = el("div");
+  emblem.append(icon("file",22));
+  file.title = path;
+  text.append(el("strong","ellipsis",basename(path)),el("small","ellipsis",path));
+  file.append(emblem, text);
+  const facts = el("div","facts");
+  for (const [name, value] of [["Current size",bytes(live.get(path))],["Commits",history.length]]) {
+    const fact = el("div","",name);
+    fact.append(el("strong","",value));
+    facts.append(fact);
+  }
+  panel.append(file, facts, el("h3","","Size history"), sparkline(path, history));
+  const pairs = el("div","section");
+  pairs.append(el("h3","","Changed together"));
+  const results = related(path,history);
+  if (!results.length) pairs.append(el("p","note","No shared commits with other current files."));
+  for (const [other, count] of results) {
+    const link = button("pair",other, () => choose(other));
+    link.append(el("span","ellipsis",other), el("small","",count + (count === 1 ? " commit" : " commits")));
+    pairs.append(link);
+  }
+  const jumps = el("div","section");
+  jumps.append(el("h3","","Recent changes"));
+  for (const {i} of history.slice(-5).reverse()) {
+    const jump = button("jump",subject(i), () => go(i));
+    jump.append(el("span","ellipsis",subject(i)), el("small","",day(i).split(",")[0]));
+    jumps.append(jump);
+  }
+  if (!history.length) jumps.append(el("p","note","Unchanged in this window."));
+  panel.append(pairs, jumps);
+}
+
+function render() {
+  snapshot(state.index);
+  if (!live.has(state.selected)) {
+    state.selected = commits[state.index].changes.find(c => live.has(c.path))?.path || live.keys().next().value;
+  }
+  updateHeader();
+  drawFiles();
+  drawInspector();
+}
+function go(i) {
+  state.index = Math.max(0,Math.min(last,i));
+  pause();
+  render();
+}
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  $("play").replaceChildren(icon("play",19));
+  $("play").setAttribute("aria-label",state.index === last ? "Replay history" : "Play history");
+}
+function play() {
+  if (!last) return;
+  if (state.index === last) go(0);
+  $("play").replaceChildren(icon("pause",19));
+  $("play").setAttribute("aria-label","Pause history");
+  timer = setInterval(() => {
+    state.index++;
+    render();
+    if (state.index === last) pause();
+  }, 1100/speed);
+}
+function toggle() {
+  if (timer) pause();
+  else play();
+}
+function save() {
+  const blob = new Blob([JSON.stringify(report,null,2)], {type:"application/json"});
+  const link = el("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "replay.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+document.title = report.name + " · Repo Time Machine";
+for (const target of document.querySelectorAll("[data-icon]")) target.append(icon(target.dataset.icon));
+$("repo").textContent = report.name;
+$("ref").textContent = report.ref;
+$("sample").hidden = !report.demo;
+$("start").textContent = day(0);
+$("end").textContent = day(last);
+$("scope").textContent = "First-parent history · " + (report.limited ? "Latest " : "") + commits.length +
+  (last ? " commits" : " commit") + (report.shallow ? " · Shallow clone" : "") + " · Offline report";
+$("help").onclick = () => { pause(); $("guide").showModal(); };
+$("export").onclick = save;
+$("play").onclick = toggle;
+$("play").disabled = $("seek").disabled = !last;
+$("prev").onclick = () => go(state.index-1);
+$("next").onclick = () => go(state.index+1);
+$("speed").onclick = () => {
+  speed = speed === 4 ? .5 : speed*2;
+  $("speed").textContent = speed + "×";
+  if (timer) { pause(); play(); }
+};
+$("seek").max = last;
+$("seek").oninput = e => go(Number(e.target.value));
+$("seek").onpointermove = e => {
+  const rect = e.target.getBoundingClientRect();
+  const fraction = Math.min(1, Math.max(0, (e.clientX-rect.left-8)/(rect.width-16)));
+  const i = Math.round(fraction*last);
+  $("tip").hidden = false;
+  $("tip").textContent = day(i)+" · "+bytes(commits[i].bytes);
+  $("tip").style.left = Math.max(84,Math.min(rect.width-100,fraction*(rect.width-16)))+"px";
+};
+$("seek").onpointerleave = () => { $("tip").hidden = true; };
+$("mapButton").onclick = () => { state.list = false; $("find").value = ""; drawFiles(); };
+$("listButton").onclick = () => { state.list = true; drawFiles(); };
+$("bySize").onclick = () => { state.activity = false; drawFiles(); };
+$("byActivity").onclick = () => { state.activity = true; drawFiles(); };
+$("find").oninput = () => { pause(); drawFiles(); };
+$("inspectTab").onclick = () => { state.changes = false; drawInspector(); };
+$("changesTab").onclick = () => { state.changes = true; drawInspector(); };
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("guide").open || e.target === $("find")) return;
+  if (e.key === "/") { e.preventDefault(); $("find").focus(); }
+  if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); toggle(); }
+  if (e.target === $("seek")) return;
+  if (e.key === "ArrowLeft") go(state.index-1);
+  if (e.key === "ArrowRight") go(state.index+1);
+});
+window.addEventListener("resize", () => { drawTimeline(); drawFiles(); });
+pause();
+render();
+</script>
+</body>
+</html>

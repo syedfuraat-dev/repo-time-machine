@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Repo Time Machine</title>
+  <style>:root {
+  --ink: #191a2e;
+  --muted: #65687c;
+  --line: #e3e4ed;
+  --violet: #5838d7;
+  --pale: #f0edff;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: #f6f7fb; color: var(--ink); font: 14px/1.45 Inter, "Segoe UI", Arial, sans-serif }
+button, input { font: inherit; color: inherit }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; border: 0; background: transparent; padding: 0; border-radius: 7px;
+  font-weight: 600; font-size: 13px;
+}
+button:hover { background: #f0f1f8 }
+button:disabled { opacity: .34; cursor: default }
+:focus-visible { outline: 3px solid #7f68e6; outline-offset: 2px }
+i { display: inline-flex; flex-shrink: 0 }
+.wrap { width: min(94%, 1330px); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+.bar, .brand, .identity, .branch, .actions, .summary, .metrics, .meta,
+.transport, .controls, .axis, .toolbar, .toggle, .search, nav, .caption,
+.tabs, .row, footer, form, .file, .facts, .pair, .jump, .groupTitle { display: flex; align-items: center }
+.bar { gap: 22px; min-height: 68px }
+.brand { gap: 10px; font-size: 18px; font-weight: 750; letter-spacing: -.6px; white-space: nowrap }
+.identity { border-left: 1px solid var(--line); gap: 14px; padding-left: 22px; min-width: 0; flex: 1 }
+.identity strong, #ref, .ellipsis, .title, .name, .tile strong, .tile small, #title {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap
+}
+.identity strong { font-size: 16px }
+.branch { min-width: 0; gap: 5px; color: var(--muted); font: 13px var(--mono) }
+#sample, #nChanges, #hash { background: var(--pale); color: var(--violet); border-radius: 5px; font-size: 12px; padding: 2px 7px; font-weight: 600 }
+.actions { gap: 8px; margin-left: auto }
+.actions button { padding: 8px 13px; height: 35px }
+#export { border: 1px solid #d9dae4; box-shadow: 0 1px 2px #17144b08 }
+.card { background: white; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 2px 4px #22225605; min-width: 0 }
+.time { margin: 24px auto 18px; padding: 22px 25px 17px }
+.summary, .caption, .axis, footer, form, .pair, .jump { justify-content: space-between }
+.summary { gap: 24px }
+.summaryText { min-width: 0 }
+.meta { gap: 12px; color: var(--muted); font-size: 13px }
+#count { color: var(--violet); font-weight: 650 }
+#hash { font-family: var(--mono); background: #f1f2f7; color: #515369; font-weight: 500 }
+h1 { font-size: clamp(20px, 2.2vw, 28px); margin: 6px 0 0; letter-spacing: -.8px; line-height: 1.3 }
+.metrics { gap: 26px; white-space: nowrap; margin-left: auto }
+.metrics div, .facts div { font-size: 12px; color: var(--muted) }
+.metrics div + div { padding-left: 26px; border-left: 1px solid var(--line) }
+.metrics strong { display: block; font-size: 21px; font-weight: 650; letter-spacing: -.6px; color: var(--ink) }
+.up { color: #087b59 !important }
+.down { color: #c23a47 !important }
+.transport { gap: 32px; margin-top: 18px }
+.controls { gap: 9px }
+.controls button { height: 32px; min-width: 30px }
+#play { width: 44px; height: 44px; background: var(--violet); color: white; border-radius: 50%; box-shadow: 0 3px 9px #5434cf30 }
+#play:hover { background: #4523c8 }
+#speed { background: #f3f4f8; min-width: 40px; margin-left: 4px; font-size: 12px }
+.track { flex: 1; min-width: 0 }
+.plot { position: relative; height: 55px; margin-inline: 7px }
+#chart { width: 100%; height: 100%; overflow: visible }
+#seek { position: absolute; inset: 0 -8px; margin: 0; width: calc(100% + 16px); height: 100%; opacity: 0; cursor: ew-resize }
+.plot:focus-within { outline: 2px solid #ae9cf9; border-radius: 6px }
+#tip { position: absolute; bottom: 105%; background: #24223b; color: white; padding: 5px 10px; border-radius: 6px; font-size: 12px; white-space: nowrap; transform: translateX(-50%); pointer-events: none }
+.axis, .caption, footer { font-size: 12px; color: var(--muted); gap: 8px }
+.axis { margin-top: 5px }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(326px, 28%, 380px); gap: 18px }
+.tree { padding: 17px 18px 13px; display: flex; flex-direction: column }
+.toolbar { gap: 12px }
+.toggle { background: #f0f1f6; border-radius: 8px; padding: 3px; gap: 2px }
+.toggle button { height: 30px; min-width: 34px; padding: 0 12px; color: #62657b; border-radius: 6px }
+.toggle:first-child button { padding: 0 8px }
+.toggle [aria-pressed=true] { background: white; color: var(--violet); box-shadow: 0 1px 5px #29264220 }
+.search { border: 1px solid var(--line); height: 36px; padding: 0 10px; border-radius: 8px; gap: 7px; color: var(--muted); min-width: 0; max-width: 300px; flex: 1; margin-right: auto }
+.search input { outline: none; border: none; width: 100%; min-width: 0; font-size: 13px; color: var(--ink) }
+.search:focus-within { border-color: var(--violet) }
+kbd { font: 12px var(--mono); padding: 2px 5px; border-radius: 4px; background: #f6f6fa }
+nav { gap: 7px; margin: 14px 0 10px; overflow: auto; flex-shrink: 0 }
+nav button { font-size: 13px; padding: 2px; max-width: 240px; flex-shrink: 0 }
+nav span { color: var(--muted) }
+nav button:last-child { color: var(--violet) }
+#map, #list { height: clamp(390px, 48vh, 630px); position: relative; flex: 1 0 auto; overflow: hidden }
+#list { overflow: auto; flex: none }
+.group, .tile { position: absolute; overflow: hidden; border-radius: 8px }
+.group { color: var(--tone); background: var(--wash) }
+.groupTitle { position: absolute; width: 100%; height: 30px; padding: 0 9px; justify-content: flex-start; border-radius: 0 }
+.groupTitle:hover, .tile:hover { background: #ffffff60; box-shadow: inset 0 0 0 1.5px var(--tone) }
+.groupTitle small { font-size: 11px; font-weight: 500; margin-left: auto }
+.tile {
+  flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 11px;
+  gap: 2px; border-radius: 5px; background: var(--fill); font-size: 13px;
+}
+.tile strong, .tile small { max-width: 100%; text-align: left }
+.tile small { font-size: 11px; opacity: .86; font-weight: 500 }
+.tile.chosen { color: white; background: var(--tone); box-shadow: inset 0 0 0 2px var(--tone) }
+.tile:focus-visible, .groupTitle:focus-visible { outline-offset: -3px; outline-color: #191a2e }
+.dot { position: absolute; right: 8px; top: 8px; border-radius: 50%; background: currentColor; width: 6px; height: 6px }
+.caption { margin-top: 12px }
+#visible { white-space: nowrap }
+.row { width: 100%; border-bottom: 1px solid #eeeef5; gap: 12px; border-radius: 4px; padding: 10px; text-align: left }
+.row .name { flex: 1; font-weight: 500 }
+.row small { margin-left: auto; font-size: 12px; font-weight: 500; white-space: nowrap }
+.row.chosen { background: var(--pale); color: var(--violet) }
+.tabs { border-bottom: 1px solid var(--line); padding: 0 20px; gap: 21px }
+.tabs button { height: 56px; border-radius: 0; color: var(--muted); border-bottom: 2px solid transparent }
+.tabs [aria-pressed=true] { color: var(--violet); border-color: var(--violet) }
+#details { padding: 20px; overflow: auto; max-height: calc(clamp(390px, 48vh, 630px) + 74px) }
+.file { gap: 11px }
+.file .icon { border-radius: 10px; background: var(--pale); color: var(--violet); padding: 10px }
+.file div { min-width: 0 }
+.file strong { font-size: 17px; letter-spacing: -.3px; display: block }
+.file small { font: 12px var(--mono); color: var(--muted); display: block; margin-top: 2px }
+.facts { margin: 18px 0 0; gap: 22px }
+.facts strong { display: block; color: var(--ink); font-size: 16px; margin-top: 2px }
+h3 { font-size: 13px; margin: 17px 0 9px; letter-spacing: -.1px }
+.spark { display: flex; height: 49px; gap: 2px; align-items: flex-end }
+.spark button { background: #ddd6fc; min-height: 2px; flex: 1; border-radius: 3px 3px 0 0 }
+.spark button.touch { background: #9179ed }
+.spark button:hover, .spark button:last-child { background: var(--violet) }
+.section { border-top: 1px solid var(--line); margin-top: 17px }
+.pair, .jump { width: 100%; gap: 12px; padding: 6px 3px; text-align: left; font-weight: 500 }
+.pair small, .jump small { color: var(--muted); font-size: 12px; white-space: nowrap }
+.pair .ellipsis { font-family: var(--mono); font-size: 12px }
+.jump .ellipsis { font-size: 13px }
+.kind { font: bold 12px var(--mono); min-width: 22px; padding: 3px; border-radius: 4px; color: var(--violet); background: var(--pale); text-align: center }
+.kind.delete { color: #b13547; background: #ffebeb }
+.kind.add { color: #097151; background: #def7ee }
+.empty, .note { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 }
+.empty { display: grid; place-items: center; height: 100%; text-align: center; min-height: 150px }
+footer { padding: 16px 2px 24px; flex-wrap: wrap }
+dialog { border: 0; border-radius: 14px; width: min(92%, 520px); color: var(--ink); padding: 26px; line-height: 1.55 }
+dialog::backdrop { background: #1a19384f }
+dialog h2 { margin: 0 }
+dialog button { font-size: 22px; width: 30px }
+dialog p:last-child { margin-bottom: 0 }
+@media (max-width: 960px) {
+  .metrics { gap: 14px }
+  .metrics div + div { padding-left: 14px }
+  .workspace { grid-template-columns: minmax(0, 1fr) 300px; gap: 12px }
+  .toolbar { gap: 6px }
+  .toggle button { padding: 0 8px }
+  .actions span, kbd { display: none }
+  .tile { font-size: 12px; padding: 0 6px }
+}
+@media (max-width: 800px) {
+  .workspace { display: block }
+  aside { margin-top: 14px }
+  #details { max-height: 520px }
+  .summary { flex-wrap: wrap; gap: 14px }
+  .metrics { margin-left: 0 }
+  .summaryText { width: 100% }
+  #title { white-space: normal; overflow-wrap: anywhere }
+  .time { margin-top: 15px; padding: 17px }
+  .transport { gap: 16px }
+  .bar { gap: 12px; flex-wrap: wrap; padding: 12px 0 }
+  .identity { padding-left: 12px }
+}
+@media (max-width: 600px) {
+  .identity { order: 3; flex-basis: 100%; border: none; padding: 0 }
+  .transport { flex-direction: column-reverse; gap: 12px }
+  .track { width: 100% }
+  .controls { gap: 16px }
+  .metrics strong { font-size: 17px }
+  .metrics div + div { padding-left: 12px }
+  .meta, .axis, .caption { font-size: 11px }
+  .tree { padding: 12px }
+  .toolbar { flex-wrap: wrap; justify-content: space-between }
+  .search { flex-basis: 100%; order: 3; max-width: none }
+  #map, #list { height: 430px }
+  .groupTitle small { display: none }
+  .tile { font-size: 11px }
+  .actions button { padding: 8px }
+  .brand { font-size: 16px }
+  footer span:last-child { display: none }
+}
+
+    .gallery {display:flex; gap:5px; flex-wrap:wrap; margin:16px 0 0}
+    .gallery b {font-size:12px; margin-right:8px; color:var(--muted)}
+    .gallery a {text-decoration:none; padding:6px 10px; border-radius:7px;
+      font-size:13px; font-weight:600; color:var(--ink)}
+    .gallery a:hover {background:#eae5ff}
+    .gallery a[aria-current] {color:white; background:var(--violet)}
+    .gallery .source {margin-left:auto; color:var(--violet)}
+    .notice {font-size:13px; color:#555975; margin:10px 0}
+    .time {margin-top:14px}
+    @media(max-width:600px){.gallery b {display:none}.gallery a{font-size:12px;padding:5px}}
+    </style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#5636da"/>
+        <path d="M17 8 6 16l11 8z" fill="#fff"/><path d="M25 8 14 16l11 8z" fill="#bcb0ff"/>
+      </svg>Repo Time Machine
+    </div>
+    <div class="identity"><strong id="repo"></strong><span class="branch"><i data-icon="branch"></i><span id="ref"></span></span><span id="sample" hidden>Demo</span></div>
+    <div class="actions">
+      <button id="help" title="How to read the report" aria-label="Guide"><i data-icon="help"></i><span>Guide</span></button>
+      <button id="export" aria-label="Export JSON" title="Download the report data"><i data-icon="download"></i><span>Export JSON</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><nav class="gallery" aria-label="Sample repositories"><b>Explore</b><a href="index.html">Atlas demo</a><a href="linux.html">Linux</a><a href="react.html">React</a><a href="cpython.html">CPython</a><a href="vscode.html">VS Code</a><a href="django.html" aria-current="page">Django</a><a class="source" href="https://github.com/syedfuraat-dev/repo-time-machine">GitHub ↗</a></nav><p class="notice">Sample of 120 most frequently changed paths across 30 first-parent commits ending at 5.1. All metrics describe this sample only.</p>
+  <section class="card time" aria-label="Commit playback">
+    <div class="summary">
+      <div class="summaryText">
+        <div class="meta"><span id="count"></span><code id="hash"></code><time id="when"></time></div>
+        <h1 id="title"></h1>
+      </div>
+      <div class="metrics">
+        <div>Files<strong id="files"></strong></div>
+        <div>Tracked size<strong id="size"></strong></div>
+        <div>Net change<strong id="delta"></strong></div>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="controls">
+        <button id="prev" aria-label="Previous commit" title="Previous commit (←)"><i data-icon="prev"></i></button>
+        <button id="play" aria-label="Play history" title="Play or pause (Space)"></button>
+        <button id="next" aria-label="Next commit" title="Next commit (→)"><i data-icon="next"></i></button>
+        <button id="speed" title="Change playback speed" aria-label="Change playback speed">1×</button>
+      </div>
+      <div class="track">
+        <div class="plot">
+          <svg id="chart" aria-hidden="true"></svg>
+          <input id="seek" type="range" min="0" value="0" aria-label="Commit">
+          <span id="tip" hidden></span>
+        </div>
+        <div class="axis"><span id="start"></span><span>Tracked size by commit</span><span id="end"></span></div>
+      </div>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="card tree" aria-label="Repository explorer">
+      <div class="toolbar">
+        <div class="toggle" aria-label="View">
+          <button id="mapButton" aria-label="Treemap" title="Treemap"><i data-icon="map"></i></button>
+          <button id="listButton" aria-label="File list" title="File list"><i data-icon="list"></i></button>
+        </div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a file" placeholder="Find a file…" autocomplete="off"><kbd>/</kbd></label>
+        <div class="toggle" aria-label="Area represents">
+          <button id="bySize">Size</button><button id="byActivity">Activity</button>
+        </div>
+      </div>
+      <nav id="crumbs" aria-label="Current folder"></nav>
+      <div id="map"></div>
+      <div id="list" hidden></div>
+      <div class="caption"><span id="hint"></span><span id="visible"></span></div>
+    </section>
+    <aside class="card">
+      <div class="tabs">
+        <button id="inspectTab">File inspector</button>
+        <button id="changesTab">Changes <span id="nChanges"></span></button>
+      </div>
+      <div id="details"></div>
+    </aside>
+  </div>
+  <footer><span id="scope"></span><span>← → Step &nbsp; · &nbsp; Space Play / pause &nbsp; · &nbsp; / Search</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle">Reading the replay</h2><button aria-label="Close guide">×</button></form>
+  <p>Drag the timeline or use the arrow keys. Each step follows the first parent of a commit. A merge shows the combined change from its first parent. The curve measures tracked bytes, including binaries, at equally spaced commits.</p>
+  <p><b>Explore.</b> Click a folder heading to zoom, then use the breadcrumb to go back. Select a rectangle to inspect a file. Use the list for tiny or empty files. Search matches paths in the current folder at this step.</p>
+  <p><b>Size</b> weights files by bytes. <b>Activity</b> weights them by commits touching the path so far. Zero weights get one unit for visibility. Colors distinguish sibling groups. Dots mark changes in the current commit.</p>
+  <p><b>Changed together</b> counts commits touching both paths through this step. Changes to more than 50 paths are skipped for this count. Renames start a new path history. A shared commit does not prove a dependency.</p>
+  <p><b>Privacy.</b> The report runs locally. Both HTML and JSON contain paths, dates, commit IDs, sizes and any included subjects. Review them before sharing.</p>
+</dialog>
+<noscript>Enable JavaScript locally to explore this report.</noscript>
+<script type="application/json" id="data">{"version":1,"name":"django","ref":"5.1","shallow":true,"base":{"django/__init__.py":798,"django/conf/locale/az/LC_MESSAGES/django.mo":26983,"django/conf/locale/az/LC_MESSAGES/django.po":29723,"django/conf/locale/be/LC_MESSAGES/django.mo":37503,"django/conf/locale/be/LC_MESSAGES/django.po":40108,"django/conf/locale/bg/LC_MESSAGES/django.mo":34299,"django/conf/locale/bg/LC_MESSAGES/django.po":37043,"django/conf/locale/ckb/LC_MESSAGES/django.mo":34047,"django/conf/locale/ckb/LC_MESSAGES/django.po":36216,"django/conf/locale/da/LC_MESSAGES/django.mo":27767,"django/conf/locale/da/LC_MESSAGES/django.po":30199,"django/conf/locale/es/LC_MESSAGES/django.mo":29242,"django/conf/locale/es/LC_MESSAGES/django.po":33300,"django/conf/locale/et/LC_MESSAGES/django.mo":27251,"django/conf/locale/et/LC_MESSAGES/django.po":30013,"django/conf/locale/eu/LC_MESSAGES/django.mo":21877,"django/conf/locale/eu/LC_MESSAGES/django.po":27448,"django/conf/locale/fr/LC_MESSAGES/django.mo":30266,"django/conf/locale/fr/LC_MESSAGES/django.po":32877,"django/conf/locale/gl/LC_MESSAGES/django.mo":28425,"django/conf/locale/gl/LC_MESSAGES/django.po":30876,"django/conf/locale/id/LC_MESSAGES/django.mo":27301,"django/conf/locale/id/LC_MESSAGES/django.po":29844,"django/conf/locale/ja/LC_MESSAGES/django.mo":30944,"django/conf/locale/ja/LC_MESSAGES/django.po":33452,"django/conf/locale/ko/LC_MESSAGES/django.mo":28560,"django/conf/locale/ko/LC_MESSAGES/django.po":31700,"django/conf/locale/lv/LC_MESSAGES/django.mo":29168,"django/conf/locale/lv/LC_MESSAGES/django.po":31960,"django/conf/locale/nl/LC_MESSAGES/django.mo":28156,"django/conf/locale/nl/LC_MESSAGES/django.po":30991,"django/conf/locale/pl/LC_MESSAGES/django.mo":30631,"django/conf/locale/pl/LC_MESSAGES/django.po":34570,"django/conf/locale/pt_BR/LC_MESSAGES/django.mo":29165,"django/conf/locale/pt_BR/LC_MESSAGES/django.po":33116,"django/conf/locale/ru/LC_MESSAGES/django.mo":38774,"django/conf/locale/ru/LC_MESSAGES/django.po":42136,"django/conf/locale/sq/LC_MESSAGES/django.mo":28644,"django/conf/locale/sq/LC_MESSAGES/django.po":31088,"django/conf/locale/sr/LC_MESSAGES/django.mo":35014,"django/conf/locale/sr/LC_MESSAGES/django.po":37530,"django/conf/locale/sr_Latn/LC_MESSAGES/django.mo":24760,"django/conf/locale/sr_Latn/LC_MESSAGES/django.po":30966,"django/conf/locale/sv/LC_MESSAGES/django.mo":27605,"django/conf/locale/sv/LC_MESSAGES/django.po":30413,"django/conf/locale/tk/LC_MESSAGES/django.mo":27726,"django/conf/locale/tk/LC_MESSAGES/django.po":30193,"django/conf/locale/tr/LC_MESSAGES/django.mo":28804,"django/conf/locale/tr/LC_MESSAGES/django.po":31390,"django/conf/locale/zh_Hant/LC_MESSAGES/django.mo":19560,"django/conf/locale/zh_Hant/LC_MESSAGES/django.po":24939,"django/contrib/admin/checks.py":50474,"django/contrib/admin/locale/az/LC_MESSAGES/django.mo":16008,"django/contrib/admin/locale/az/LC_MESSAGES/django.po":18246,"django/contrib/admin/locale/be/LC_MESSAGES/django.mo":22852,"django/contrib/admin/locale/be/LC_MESSAGES/django.po":24197,"django/contrib/admin/locale/bg/LC_MESSAGES/django.mo":22105,"django/contrib/admin/locale/bg/LC_MESSAGES/django.po":23883,"django/contrib/admin/locale/bg/LC_MESSAGES/djangojs.mo":6590,"django/contrib/admin/locale/bg/LC_MESSAGES/djangojs.po":7836,"django/contrib/admin/locale/ckb/LC_MESSAGES/django.mo":22877,"django/contrib/admin/locale/ckb/LC_MESSAGES/django.po":24232,"django/contrib/admin/locale/da/LC_MESSAGES/django.mo":17775,"django/contrib/admin/locale/da/LC_MESSAGES/django.po":19217,"django/contrib/admin/locale/es/LC_MESSAGES/django.mo":18887,"django/contrib/admin/locale/es/LC_MESSAGES/django.po":20983,"django/contrib/admin/locale/et/LC_MESSAGES/django.mo":17688,"django/contrib/admin/locale/et/LC_MESSAGES/django.po":19144,"django/contrib/admin/locale/fr/LC_MESSAGES/django.mo":19735,"django/contrib/admin/locale/fr/LC_MESSAGES/django.po":21097,"django/contrib/admin/locale/gl/LC_MESSAGES/django.mo":18208,"django/contrib/admin/locale/gl/LC_MESSAGES/django.po":19764,"django/contrib/admin/locale/id/LC_MESSAGES/django.mo":16890,"django/contrib/admin/locale/id/LC_MESSAGES/django.po":18846,"django/contrib/admin/locale/ja/LC_MESSAGES/django.mo":19662,"django/contrib/admin/locale/ja/LC_MESSAGES/django.po":21249,"django/contrib/admin/locale/ko/LC_MESSAGES/django.mo":18524,"django/contrib/admin/locale/ko/LC_MESSAGES/django.po":20364,"django/contrib/admin/locale/lv/LC_MESSAGES/django.mo":18245,"django/contrib/admin/locale/lv/LC_MESSAGES/django.po":19825,"django/contrib/admin/locale/nl/LC_MESSAGES/django.mo":18260,"django/contrib/admin/locale/nl/LC_MESSAGES/django.po":20038,"django/contrib/admin/locale/pl/LC_MESSAGES/django.mo":19117,"django/contrib/admin/locale/pl/LC_MESSAGES/django.po":21090,"django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo":18522,"django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po":21104,"django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo":6383,"django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po":7496,"django/contrib/admin/locale/ru/LC_MESSAGES/django.mo":23848,"django/contrib/admin/locale/ru/LC_MESSAGES/django.po":25634,"django/contrib/admin/locale/sl/LC_MESSAGES/djangojs.mo":4637,"django/contrib/admin/locale/sl/LC_MESSAGES/djangojs.po":5956,"django/contrib/admin/locale/sq/LC_MESSAGES/django.mo":18567,"django/contrib/admin/locale/sq/LC_MESSAGES/django.po":19903,"django/contrib/admin/locale/sr/LC_MESSAGES/django.mo":22776,"django/contrib/admin/locale/sr/LC_MESSAGES/django.po":24151,"django/contrib/admin/locale/sr_Latn/LC_MESSAGES/djangojs.mo":5466,"django/contrib/admin/locale/sr_Latn/LC_MESSAGES/djangojs.po":6176,"django/contrib/admin/locale/sv/LC_MESSAGES/django.mo":17324,"django/contrib/admin/locale/sv/LC_MESSAGES/django.po":19352,"django/contrib/admin/locale/sv/LC_MESSAGES/djangojs.mo":5238,"django/contrib/admin/locale/sv/LC_MESSAGES/djangojs.po":6829,"django/contrib/admin/locale/tk/LC_MESSAGES/django.mo":2834,"django/contrib/admin/locale/tk/LC_MESSAGES/django.po":12847,"django/contrib/admin/locale/tr/LC_MESSAGES/django.mo":18434,"django/contrib/admin/locale/tr/LC_MESSAGES/django.po":19976,"django/contrib/admin/locale/zh_Hans/LC_MESSAGES/django.mo":16917,"django/contrib/admin/locale/zh_Hans/LC_MESSAGES/django.po":19025,"django/contrib/admin/locale/zh_Hant/LC_MESSAGES/django.mo":15152,"django/utils/html.py":16404,"docs/ref/templates/builtins.txt":89081,"docs/releases/5.0.8.txt":492,"docs/releases/5.1.txt":18205,"pyproject.toml":2161,"tests/constraints/tests.py":49664,"tests/file_storage/tests.py":49962,"tests/i18n/tests.py":88876,"tests/template_tests/filter_tests/test_floatformat.py":6766,"tests/utils_tests/test_html.py":14476},"commits":[{"id":"39062e794633ee37c7f865a6001387ec96d7f270","date":"2024-07-22","subject":"[5.1.x] Refs #10941 -- Reorganized querystring template tag docs.","changes":[{"path":"docs/ref/templates/builtins.txt","kind":"edit","size":89790,"before":89081}],"files":119,"bytes":2910612},{"id":"07d0d2975c291fe33fd7321f8f037cd55548329b","date":"2024-07-23","subject":"[5.1.x] Updated example links in urlize docs.","changes":[{"path":"docs/ref/templates/builtins.txt","kind":"edit","size":89790,"before":89790}],"files":119,"bytes":2910612},{"id":"e5d2664908164d51d2daa46e375da8b6a93def03","date":"2024-07-24","subject":"[5.1.x] Updated asgiref dependency for 5.1 release series.","changes":[{"path":"docs/releases/5.1.txt","kind":"edit","size":18289,"before":18205},{"path":"pyproject.toml","kind":"edit","size":2164,"before":2161}],"files":119,"bytes":2910699},{"id":"e42defb63b765b589fb8ef54e2d6773999d41939","date":"2024-07-24","subject":"[5.1.x] Fixed #35604, Refs #35326 -- Made FileSystemStorage.exists() behaviour independent from allow_overwrite.","changes":[{"path":"tests/file_storage/tests.py","kind":"edit","size":50463,"before":49962}],"files":119,"bytes":2911200},{"id":"249f2fd423f4d892f647117cf20b06772e1f3e25","date":"2024-07-24","subject":"[5.1.x] Bumped version for 5.1 release candidate 1.","changes":[{"path":"django/__init__.py","kind":"edit","size":796,"before":798}],"files":119,"bytes":2911198},{"id":"d8116bf7f56930a95926444c625ca786f2f534ce","date":"2024-07-25","subject":"[5.1.x] Fixed #35625 -- Fixed a crash when adding a field with db_default and check constraint.","changes":[{"path":"docs/releases/5.0.8.txt","kind":"edit","size":692,"before":492}],"files":119,"bytes":2911398},{"id":"d9d77de2f6b417dd3c9d01a6f3879c37482be725","date":"2024-07-25","subject":"[5.1.x] Added contributor guidelines for performance optimizations.","changes":[],"files":119,"bytes":2911398},{"id":"741f33eaf1801b34eaf6e3c72cb1af630de2eeb6","date":"2024-07-25","subject":"[5.1.x] Fixed #35627 -- Raised a LookupError rather than an unhandled ValueError in get_supported_language_variant().","changes":[{"path":"docs/releases/4.2.15.txt","kind":"add","size":333,"before":null},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":849,"before":692},{"path":"tests/i18n/tests.py","kind":"edit","size":89054,"before":88876}],"files":120,"bytes":2912066},{"id":"694c45118aca8a882ad5b8d5b344fe98ec23185e","date":"2024-07-25","subject":"[5.1.x] Added dedicated test for invalid inputs in floatformat template filter tests.","changes":[{"path":"tests/template_tests/filter_tests/test_floatformat.py","kind":"edit","size":7681,"before":6766}],"files":120,"bytes":2912981},{"id":"e9d4b03680c4763eee8f4f63a5b3f68ce4987f1a","date":"2024-07-26","subject":"[5.1.x] Added missing skips in constraint tests.","changes":[{"path":"tests/constraints/tests.py","kind":"edit","size":49786,"before":49664}],"files":120,"bytes":2913103},{"id":"405cecd65c269fcfb631b946766c11818edf7500","date":"2024-07-31","subject":"[5.1.x] Added stub release notes and release date for 5.0.8 and 4.2.15.","changes":[{"path":"docs/releases/4.2.15.txt","kind":"edit","size":417,"before":333},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":933,"before":849}],"files":120,"bytes":2913271},{"id":"55f529270125e17bf428585734dbcb33332a46de","date":"2024-08-02","subject":"[5.1.x] Fixed #35643 -- Fixed a crash when ordering a QuerySet by a reference containing \"__\".","changes":[],"files":120,"bytes":2913271},{"id":"03051db758f237443ed4fe95416ce6505e60fe58","date":"2024-08-03","subject":"[5.1.x] Fixed #35655 -- Reverted \"Fixed #35295 -- Used INSERT with multiple rows on Oracle 23c.\"","changes":[],"files":120,"bytes":2913271},{"id":"2c4f0c06dbb74a9752771e9d341f634602fb298a","date":"2024-08-05","subject":"[5.1.x] Fixed #35645, Refs #35558 -- Added \"medium\" color in the admin CSS to improve accessibility of headings.","changes":[],"files":120,"bytes":2913271},{"id":"e934dcfb854d2984453aef51a0a90af45ceb1e92","date":"2024-08-05","subject":"[5.1.x] Refs #35380 -- Updated screenshots in intro docs.","changes":[],"files":120,"bytes":2913271},{"id":"06fb6434b3b5750c678292bbf52944508c40566c","date":"2024-08-05","subject":"[5.1.x] Refs #35380 -- Updated screenshots in admin docs.","changes":[],"files":120,"bytes":2913271},{"id":"88ebcb1856deef5ab777601a735c9954ac723325","date":"2024-08-05","subject":"[5.1.x] Fixed #35628 -- Allowed compatible GeneratedFields for ModelAdmin.date_hierarchy.","changes":[{"path":"django/contrib/admin/checks.py","kind":"edit","size":50474,"before":50474},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":1141,"before":933}],"files":120,"bytes":2913479},{"id":"20bd3f02becc8c8657a23f058b82e8708e9336cc","date":"2024-08-05","subject":"[5.1.x] Used :pypi: role in docs where appropriate.","changes":[],"files":120,"bytes":2913479},{"id":"78654a29b851751f347d51dbfe5ba8a996c012ba","date":"2024-08-05","subject":"[5.1.x] Refs #35638 -- Avoided wrapping expressions with Value in _get_field_value_map() and renamed to _get_field_expression_map().","changes":[],"files":120,"bytes":2913479},{"id":"aed4ffe1897c51c0dfd8689c0834ca4ca0a8a03e","date":"2024-08-05","subject":"[5.1.x] Fixed #35638 -- Updated validate_constraints to consider db_default.","changes":[{"path":"docs/releases/5.0.8.txt","kind":"edit","size":1346,"before":1141},{"path":"tests/constraints/tests.py","kind":"edit","size":52268,"before":49786}],"files":120,"bytes":2916166},{"id":"2ba4f4b0b550a98f10deac47c1bbddccbc7365cd","date":"2024-08-05","subject":"[5.1.x] Fixed #35657 -- Made FileField handle db_default values.","changes":[{"path":"docs/releases/5.0.8.txt","kind":"edit","size":1471,"before":1346},{"path":"tests/file_storage/tests.py","kind":"edit","size":51077,"before":50463}],"files":120,"bytes":2916905},{"id":"0504af64292071e1a9565193ea8265c60600f7d7","date":"2024-08-06","subject":"[5.1.x] Fixed CVE-2024-41989 -- Prevented excessive memory consumption in floatformat.","changes":[{"path":"docs/releases/4.2.15.txt","kind":"edit","size":822,"before":417},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":1876,"before":1471},{"path":"tests/template_tests/filter_tests/test_floatformat.py","kind":"edit","size":8275,"before":7681}],"files":120,"bytes":2918309},{"id":"0c1a8909164d8f2846322efb1143b72ad1616bd8","date":"2024-08-06","subject":"[5.1.x] Fixed CVE-2024-41990 -- Mitigated potential DoS in urlize and urlizetrunc template filters.","changes":[{"path":"django/utils/html.py","kind":"edit","size":16381,"before":16404},{"path":"docs/releases/4.2.15.txt","kind":"edit","size":1168,"before":822},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":2222,"before":1876},{"path":"tests/utils_tests/test_html.py","kind":"edit","size":14533,"before":14476}],"files":120,"bytes":2919035},{"id":"bd807c0c25ab69361a4c08edcc1cf04d4652aa0a","date":"2024-08-06","subject":"[5.1.x] Fixed CVE-2024-41991 -- Prevented potential ReDoS in django.utils.html.urlize() and AdminURLFieldWidget.","changes":[{"path":"django/utils/html.py","kind":"edit","size":16656,"before":16381},{"path":"docs/releases/4.2.15.txt","kind":"edit","size":1601,"before":1168},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":2655,"before":2222},{"path":"tests/utils_tests/test_html.py","kind":"edit","size":15019,"before":14533}],"files":120,"bytes":2920662},{"id":"e2583fbc2ebffce11b4444a7cec6336513e81f8b","date":"2024-08-06","subject":"[5.1.x] Fixed CVE-2024-42005 -- Mitigated QuerySet.values() SQL injection attacks against JSON fields.","changes":[{"path":"docs/releases/4.2.15.txt","kind":"edit","size":1977,"before":1601},{"path":"docs/releases/5.0.8.txt","kind":"edit","size":3031,"before":2655}],"files":120,"bytes":2921414},{"id":"d787e44e1e8e8c578ef1feb630164ef009e775d1","date":"2024-08-06","subject":"[5.1.x] Added CVE-2024-41989, CVE-2024-41990, CVE-2024-41991, and CVE-2024-42005 to security archive.","changes":[],"files":120,"bytes":2921414},{"id":"380c6e6ddd7890fbe65826873579ef6e3af0c07d","date":"2024-08-07","subject":"[5.1.x] Updated translations from Transifex.","changes":[{"path":"django/conf/locale/az/LC_MESSAGES/django.mo","kind":"edit","size":28595,"before":26983},{"path":"django/conf/locale/az/LC_MESSAGES/django.po","kind":"edit","size":30893,"before":29723},{"path":"django/conf/locale/be/LC_MESSAGES/django.mo","kind":"edit","size":37554,"before":37503},{"path":"django/conf/locale/be/LC_MESSAGES/django.po","kind":"edit","size":40172,"before":40108},{"path":"django/conf/locale/bg/LC_MESSAGES/django.mo","kind":"edit","size":34729,"before":34299},{"path":"django/conf/locale/bg/LC_MESSAGES/django.po","kind":"edit","size":37283,"before":37043},{"path":"django/conf/locale/ckb/LC_MESSAGES/django.mo","kind":"edit","size":34015,"before":34047},{"path":"django/conf/locale/ckb/LC_MESSAGES/django.po","kind":"edit","size":36195,"before":36216},{"path":"django/conf/locale/da/LC_MESSAGES/django.mo","kind":"edit","size":27799,"before":27767},{"path":"django/conf/locale/da/LC_MESSAGES/django.po","kind":"edit","size":30236,"before":30199},{"path":"django/conf/locale/es/LC_MESSAGES/django.mo","kind":"edit","size":29265,"before":29242},{"path":"django/conf/locale/es/LC_MESSAGES/django.po","kind":"edit","size":33344,"before":33300},{"path":"django/conf/locale/et/LC_MESSAGES/django.mo","kind":"edit","size":27273,"before":27251},{"path":"django/conf/locale/et/LC_MESSAGES/django.po","kind":"edit","size":30056,"before":30013},{"path":"django/conf/locale/eu/LC_MESSAGES/django.mo","kind":"edit","size":21725,"before":21877},{"path":"django/conf/locale/eu/LC_MESSAGES/django.po","kind":"edit","size":27752,"before":27448},{"path":"django/conf/locale/fr/LC_MESSAGES/django.mo","kind":"edit","size":30289,"before":30266},{"path":"django/conf/locale/fr/LC_MESSAGES/django.po","kind":"edit","size":32905,"before":32877},{"path":"django/conf/locale/gl/LC_MESSAGES/django.mo","kind":"edit","size":28464,"before":28425},{"path":"django/conf/locale/gl/LC_MESSAGES/django.po","kind":"edit","size":30925,"before":30876},{"path":"django/conf/locale/id/LC_MESSAGES/django.mo","kind":"edit","size":27405,"before":27301},{"path":"django/conf/locale/id/LC_MESSAGES/django.po","kind":"edit","size":29999,"before":29844},{"path":"django/conf/locale/ja/LC_MESSAGES/django.mo","kind":"edit","size":30945,"before":30944},{"path":"django/conf/locale/ja/LC_MESSAGES/django.po","kind":"edit","size":33466,"before":33452},{"path":"django/conf/locale/ko/LC_MESSAGES/django.mo","kind":"edit","size":29175,"before":28560},{"path":"django/conf/locale/ko/LC_MESSAGES/django.po","kind":"edit","size":32054,"before":31700},{"path":"django/conf/locale/lv/LC_MESSAGES/django.mo","kind":"edit","size":29213,"before":29168},{"path":"django/conf/locale/lv/LC_MESSAGES/django.po","kind":"edit","size":32015,"before":31960},{"path":"django/conf/locale/nl/LC_MESSAGES/django.mo","kind":"edit","size":28191,"before":28156},{"path":"django/conf/locale/nl/LC_MESSAGES/django.po","kind":"edit","size":31031,"before":30991},{"path":"django/conf/locale/pl/LC_MESSAGES/django.mo","kind":"edit","size":30667,"before":30631},{"path":"django/conf/locale/pl/LC_MESSAGES/django.po","kind":"edit","size":34616,"before":34570},{"path":"django/conf/locale/pt_BR/LC_MESSAGES/django.mo","kind":"edit","size":29218,"before":29165},{"path":"django/conf/locale/pt_BR/LC_MESSAGES/django.po","kind":"edit","size":33298,"before":33116},{"path":"django/conf/locale/ru/LC_MESSAGES/django.mo","kind":"edit","size":38774,"before":38774},{"path":"django/conf/locale/ru/LC_MESSAGES/django.po","kind":"edit","size":42141,"before":42136},{"path":"django/conf/locale/sq/LC_MESSAGES/django.mo","kind":"edit","size":28679,"before":28644},{"path":"django/conf/locale/sq/LC_MESSAGES/django.po","kind":"edit","size":31128,"before":31088},{"path":"django/conf/locale/sr/LC_MESSAGES/django.mo","kind":"edit","size":35035,"before":35014},{"path":"django/conf/locale/sr/LC_MESSAGES/django.po","kind":"edit","size":37561,"before":37530},{"path":"django/conf/locale/sr_Latn/LC_MESSAGES/django.mo","kind":"edit","size":28715,"before":24760},{"path":"django/conf/locale/sr_Latn/LC_MESSAGES/django.po","kind":"edit","size":41466,"before":30966},{"path":"django/conf/locale/sv/LC_MESSAGES/django.mo","kind":"edit","size":28006,"before":27605},{"path":"django/conf/locale/sv/LC_MESSAGES/django.po","kind":"edit","size":30872,"before":30413},{"path":"django/conf/locale/tk/LC_MESSAGES/django.mo","kind":"edit","size":27792,"before":27726},{"path":"django/conf/locale/tk/LC_MESSAGES/django.po","kind":"edit","size":30232,"before":30193},{"path":"django/conf/locale/tr/LC_MESSAGES/django.mo","kind":"edit","size":28842,"before":28804},{"path":"django/conf/locale/tr/LC_MESSAGES/django.po","kind":"edit","size":31433,"before":31390},{"path":"django/conf/locale/zh_Hant/LC_MESSAGES/django.mo","kind":"edit","size":26802,"before":19560},{"path":"django/conf/locale/zh_Hant/LC_MESSAGES/django.po","kind":"edit","size":29034,"before":24939},{"path":"django/contrib/admin/locale/az/LC_MESSAGES/django.mo","kind":"edit","size":18963,"before":16008},{"path":"django/contrib/admin/locale/az/LC_MESSAGES/django.po","kind":"edit","size":20383,"before":18246},{"path":"django/contrib/admin/locale/be/LC_MESSAGES/django.mo","kind":"edit","size":23275,"before":22852},{"path":"django/contrib/admin/locale/be/LC_MESSAGES/django.po","kind":"edit","size":24597,"before":24197},{"path":"django/contrib/admin/locale/bg/LC_MESSAGES/django.mo","kind":"edit","size":22994,"before":22105},{"path":"django/contrib/admin/locale/bg/LC_MESSAGES/django.po","kind":"edit","size":24461,"before":23883},{"path":"django/contrib/admin/locale/bg/LC_MESSAGES/djangojs.mo","kind":"edit","size":7195,"before":6590},{"path":"django/contrib/admin/locale/bg/LC_MESSAGES/djangojs.po","kind":"edit","size":7900,"before":7836},{"path":"django/contrib/admin/locale/ckb/LC_MESSAGES/django.mo","kind":"edit","size":23234,"before":22877},{"path":"django/contrib/admin/locale/ckb/LC_MESSAGES/django.po","kind":"edit","size":24560,"before":24232},{"path":"django/contrib/admin/locale/da/LC_MESSAGES/django.mo","kind":"edit","size":18085,"before":17775},{"path":"django/contrib/admin/locale/da/LC_MESSAGES/django.po","kind":"edit","size":19498,"before":19217},{"path":"django/contrib/admin/locale/es/LC_MESSAGES/django.mo","kind":"edit","size":19163,"before":18887},{"path":"django/contrib/admin/locale/es/LC_MESSAGES/django.po","kind":"edit","size":21272,"before":20983},{"path":"django/contrib/admin/locale/et/LC_MESSAGES/django.mo","kind":"edit","size":17574,"before":17688},{"path":"django/contrib/admin/locale/et/LC_MESSAGES/django.po","kind":"edit","size":19239,"before":19144},{"path":"django/contrib/admin/locale/fr/LC_MESSAGES/django.mo","kind":"edit","size":20013,"before":19735},{"path":"django/contrib/admin/locale/fr/LC_MESSAGES/django.po","kind":"edit","size":21340,"before":21097},{"path":"django/contrib/admin/locale/gl/LC_MESSAGES/django.mo","kind":"edit","size":18542,"before":18208},{"path":"django/contrib/admin/locale/gl/LC_MESSAGES/django.po","kind":"edit","size":20074,"before":19764},{"path":"django/contrib/admin/locale/id/LC_MESSAGES/django.mo","kind":"edit","size":17412,"before":16890},{"path":"django/contrib/admin/locale/id/LC_MESSAGES/django.po","kind":"edit","size":19182,"before":18846},{"path":"django/contrib/admin/locale/ja/LC_MESSAGES/django.mo","kind":"edit","size":19945,"before":19662},{"path":"django/contrib/admin/locale/ja/LC_MESSAGES/django.po","kind":"edit","size":21521,"before":21249},{"path":"django/contrib/admin/locale/ko/LC_MESSAGES/django.mo","kind":"edit","size":18721,"before":18524},{"path":"django/contrib/admin/locale/ko/LC_MESSAGES/django.po","kind":"edit","size":20839,"before":20364},{"path":"django/contrib/admin/locale/lv/LC_MESSAGES/django.mo","kind":"edit","size":18547,"before":18245},{"path":"django/contrib/admin/locale/lv/LC_MESSAGES/django.po","kind":"edit","size":20103,"before":19825},{"path":"django/contrib/admin/locale/nl/LC_MESSAGES/django.mo","kind":"edit","size":18565,"before":18260},{"path":"django/contrib/admin/locale/nl/LC_MESSAGES/django.po","kind":"edit","size":20308,"before":20038},{"path":"django/contrib/admin/locale/pl/LC_MESSAGES/django.mo","kind":"edit","size":19372,"before":19117},{"path":"django/contrib/admin/locale/pl/LC_MESSAGES/django.po","kind":"edit","size":21310,"before":21090},{"path":"django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo","kind":"edit","size":18810,"before":18522},{"path":"django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po","kind":"edit","size":21437,"before":21104},{"path":"django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo","kind":"edit","size":6329,"before":6383},{"path":"django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po","kind":"edit","size":7492,"before":7496},{"path":"django/contrib/admin/locale/ru/LC_MESSAGES/django.mo","kind":"edit","size":24187,"before":23848},{"path":"django/contrib/admin/locale/ru/LC_MESSAGES/django.po","kind":"edit","size":25938,"before":25634},{"path":"django/contrib/admin/locale/sl/LC_MESSAGES/djangojs.mo","kind":"edit","size":6146,"before":4637},{"path":"django/contrib/admin/locale/sl/LC_MESSAGES/djangojs.po","kind":"edit","size":6975,"before":5956},{"path":"django/contrib/admin/locale/sq/LC_MESSAGES/django.mo","kind":"edit","size":18886,"before":18567},{"path":"django/contrib/admin/locale/sq/LC_MESSAGES/django.po","kind":"edit","size":20193,"before":19903},{"path":"django/contrib/admin/locale/sr/LC_MESSAGES/django.mo","kind":"edit","size":23216,"before":22776},{"path":"django/contrib/admin/locale/sr/LC_MESSAGES/django.po","kind":"edit","size":24565,"before":24151},{"path":"django/contrib/admin/locale/sr_Latn/LC_MESSAGES/djangojs.mo","kind":"edit","size":6021,"before":5466},{"path":"django/contrib/admin/locale/sr_Latn/LC_MESSAGES/djangojs.po","kind":"edit","size":10955,"before":6176},{"path":"django/contrib/admin/locale/sv/LC_MESSAGES/django.mo","kind":"edit","size":18004,"before":17324},{"path":"django/contrib/admin/locale/sv/LC_MESSAGES/django.po","kind":"edit","size":19752,"before":19352},{"path":"django/contrib/admin/locale/sv/LC_MESSAGES/djangojs.mo","kind":"edit","size":5938,"before":5238},{"path":"django/contrib/admin/locale/sv/LC_MESSAGES/djangojs.po","kind":"edit","size":6937,"before":6829},{"path":"django/contrib/admin/locale/tk/LC_MESSAGES/django.mo","kind":"edit","size":2845,"before":2834},{"path":"django/contrib/admin/locale/tk/LC_MESSAGES/django.po","kind":"edit","size":13309,"before":12847},{"path":"django/contrib/admin/locale/tr/LC_MESSAGES/django.mo","kind":"edit","size":18745,"before":18434},{"path":"django/contrib/admin/locale/tr/LC_MESSAGES/django.po","kind":"edit","size":20255,"before":19976},{"path":"django/contrib/admin/locale/zh_Hans/LC_MESSAGES/django.mo","kind":"edit","size":17143,"before":16917},{"path":"django/contrib/admin/locale/zh_Hans/LC_MESSAGES/django.po","kind":"edit","size":19234,"before":19025},{"path":"django/contrib/admin/locale/zh_Hant/LC_MESSAGES/django.mo","kind":"edit","size":16991,"before":15152}],"files":120,"bytes":2984634},{"id":"d5ad743e798fadc83663f016023cd124eadc366c","date":"2024-08-07","subject":"[5.1.x] Fixed i18n.tests.TranslationTests.test_plural to use correct French translation.","changes":[{"path":"tests/i18n/tests.py","kind":"edit","size":89050,"before":89054}],"files":120,"bytes":2984630},{"id":"8baab82fc2cb790cf3e2dd853e97e17d7c47dd07","date":"2024-08-07","subject":"[5.1.x] Finalized release notes for Django 5.1.","changes":[{"path":"docs/releases/5.1.txt","kind":"edit","size":18223,"before":18289}],"files":120,"bytes":2984564},{"id":"373cb3037fe4e67adbac9ac43340391e859aa957","date":"2024-08-07","subject":"[5.1.x] Bumped version for 5.1 release.","changes":[{"path":"django/__init__.py","kind":"edit","size":799,"before":796},{"path":"pyproject.toml","kind":"edit","size":2177,"before":2164}],"files":120,"bytes":2984580}],"limited":true,"sampled":120}</script>
+<script>"use strict";
+
+const $ = id => document.getElementById(id);
+const report = JSON.parse($("data").textContent);
+const commits = report.commits;
+const last = commits.length - 1;
+const icons = {
+  branch: "M6 3v12m0 0a3 3 0 1 0 .1 0M18 9a3 3 0 1 0-.1 0M6 15c7 0 12-1 12-6",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.5 1-2 1.2-2 2.7M12 17v.1",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  prev: "M5 5v14M19 5 9 12l10 7Z",
+  next: "M19 5v14M5 5l10 7-10 7Z",
+  play: "M7 4v16l12-8Z", pause: "M6 5h4v14H6zM14 5h4v14h-4z",
+  map: "M3 4h18v16H3zM11 4v16m0-9h10",
+  list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+  folder: "M3 5h7l2 3h9v12H3z",
+  file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4",
+};
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function svg(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+  return node;
+}
+function icon(name, size = 16) {
+  const image = svg("svg", {width: size, height: size, viewBox: "0 0 24 24",
+    "aria-hidden": "true", fill: ["play", "pause"].includes(name) ? "currentColor" : "none",
+    stroke: "currentColor", "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  image.append(svg("path", {d: icons[name]}));
+  return image;
+}
+function button(cls, label, action) {
+  const node = el("button", cls);
+  node.title = label;
+  node.setAttribute("aria-label", label);
+  node.onclick = action;
+  return node;
+}
+const bytes = n => {
+  const i = Math.min(4, Math.floor(Math.log2(Math.max(1, n)) / 10));
+  return Number((n / 1024 ** i).toFixed(1)) + " " + ["B","KiB","MiB","GiB","TiB"][i];
+};
+const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + bytes(Math.abs(n));
+const day = i => new Date(commits[i].date + "T00:00:00Z").toLocaleDateString("en-US",
+  {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"});
+const subject = i => commits[i].subject || "Commit " + commits[i].id.slice(0, 8);
+const basename = path => path.split("/").pop();
+const totalBase = Object.values(report.base).reduce((n, size) => n + size, 0);
+const state = {index: last, folder: "", selected: null, activity: false, list: false, changes: false};
+let timer = null, speed = 1, live, touches, changed;
+
+// Keep one materialized snapshot. Advancing by one frame costs only that delta.
+let built = -1;
+function reset() {
+  live = new Map(Object.entries(report.base));
+  touches = new Map();
+  built = -1;
+}
+function touch(path, i, size) {
+  if (!touches.has(path)) touches.set(path, []);
+  touches.get(path).push({i, size});
+}
+function snapshot(i) {
+  if (!live || i < built) reset();
+  while (built < i) {
+    const batch = commits[++built].changes;
+    for (const c of batch) {
+      if (c.old || c.kind === "delete") {
+        live.delete(c.old || c.path);
+        touch(c.old || c.path, built, 0);
+      }
+    }
+    for (const c of batch) {
+      if (c.kind !== "delete") {
+        live.set(c.path, c.size);
+        touch(c.path, built, c.size);
+      }
+    }
+  }
+  changed = new Set(commits[i].changes.map(c => c.path));
+}
+
+// Timeline x is commit order, independent of clock skew and long idle periods.
+function drawTimeline() {
+  const chart = $("chart");
+  const w = chart.clientWidth, h = chart.clientHeight;
+  const peak = commits.reduce((max, c) => Math.max(max, c.bytes), 1);
+  const x = i => last ? w * i / last : w;
+  const y = i => h - 2 - (h - 9) * commits[i].bytes / peak;
+  const line = commits.map((_, i) => x(i) + "," + y(i)).join(" ");
+  const start = last ? "" : "0," + y(0) + " ";
+  const gradient = svg("linearGradient", {id:"fade", x2:"0", y2:"1"});
+  gradient.append(svg("stop", {offset:0, "stop-color":"#b8a4ff", "stop-opacity":.55}),
+                  svg("stop", {offset:1, "stop-color":"#eae5ff", "stop-opacity":.25}));
+  chart.replaceChildren(gradient);
+  for (let i = 0; i <= 10; i++) {
+    chart.append(svg("line", {x1:w*i/10, x2:w*i/10, y1:0, y2:h, stroke:"#ecebf4", "stroke-dasharray":"3 3"}));
+  }
+  chart.append(svg("polygon", {points:"0,"+h+" "+start+line+" "+w+","+h, fill:"url(#fade)"}),
+               svg("polyline", {points:start+line, fill:"none", stroke:"#7051df", "stroke-width":2.3, "stroke-linejoin":"round"}));
+  const pos = x(state.index);
+  chart.append(svg("rect", {x:pos, y:0, width:w-pos, height:h, fill:"white", opacity:.6}),
+               svg("line", {x1:pos, x2:pos, y1:0, y2:h, stroke:"#5636da", "stroke-width":2}),
+               svg("circle", {cx:pos, cy:y(state.index), r:5.8, fill:"#5636da", stroke:"white", "stroke-width":2}));
+}
+
+function updateHeader() {
+  const i = state.index, c = commits[i];
+  const diff = c.bytes - (i ? commits[i-1].bytes : totalBase);
+  $("count").textContent = "Commit " + (i + 1) + " of " + commits.length;
+  $("hash").textContent = c.id.slice(0, 8);
+  $("hash").title = c.id;
+  $("when").textContent = day(i);
+  $("title").textContent = $("title").title = subject(i);
+  $("size").textContent = bytes(c.bytes);
+  $("files").textContent = c.files.toLocaleString("en-US");
+  $("delta").textContent = signed(diff);
+  $("delta").className = diff < 0 ? "down" : diff > 0 ? "up" : "";
+  $("prev").disabled = !i;
+  $("next").disabled = i === last;
+  $("seek").value = i;
+  $("seek").setAttribute("aria-valuetext", (i+1) + " of " + commits.length + ", " + subject(i));
+  $("nChanges").textContent = c.changes.length;
+  drawTimeline();
+}
+
+// Binary treemap: partition a descending list near half of the weight and
+// split along the longer axis. Keep each directory in a single rectangle.
+function partition(items, x, y, w, h, draw) {
+  if (!items.length || w < 1 || h < 1) return;
+  if (items.length === 1) return draw(items[0], x, y, w, h);
+  const total = items.reduce((n, item) => n + item.weight, 0);
+  let a = items[0].weight, cut = 1;
+  while (cut < items.length - 1 && Math.abs(2*(a+items[cut].weight)-total) < Math.abs(2*a-total)) {
+    a += items[cut++].weight;
+  }
+  const vertical = w >= h;
+  const edge = Math.round((vertical ? w : h) * a / total);
+  partition(items.slice(0,cut), x, y, vertical ? edge : w, vertical ? h : edge, draw);
+  partition(items.slice(cut), vertical ? x+edge : x, vertical ? y : y+edge,
+            vertical ? w-edge : w, vertical ? h : h-edge, draw);
+}
+
+const palette = [
+  ["#5130b8", "#efebff", "#d6cbff"], ["#076659", "#dff6ef", "#ace9d6"],
+  ["#2355a0", "#e7f1ff", "#bfdcff"], ["#944116", "#fff0df", "#ffcfab"],
+  ["#96385f", "#ffedf4", "#fac8dc"], ["#505874", "#eef0f7", "#dbe0ee"],
+  ["#785808", "#fff8d8", "#f9e793"]
+];
+const folders = new Map();
+function colors(key) {
+  if (!key) return palette[5];
+  if (!folders.has(key)) folders.set(key, folders.size % palette.length);
+  return palette[folders.get(key)];
+}
+function place(node, x, y, w, h) {
+  Object.assign(node.style, {left:x+"px", top:y+"px", width:w+"px", height:h+"px"});
+}
+function openFolder(folder) {
+  state.folder = folder;
+  $("find").value = "";
+  drawFiles();
+}
+function choose(path) {
+  pause();
+  state.selected = path;
+  state.changes = false;
+  if (!path.startsWith(state.folder) || !path.toLowerCase().includes($("find").value.toLowerCase())) {
+    state.folder = "";
+    $("find").value = "";
+  }
+  markSelection();
+  drawInspector();
+  if (window.innerWidth <= 800) $("details").parentElement.scrollIntoView({block:"nearest"});
+}
+function markSelection() {
+  for (const node of document.querySelectorAll("[data-path]")) {
+    const active = node.dataset.path === state.selected;
+    node.classList.toggle("chosen", active);
+    node.setAttribute("aria-pressed", active);
+  }
+}
+function valueLabel(f) {
+  return state.activity ? f.count + (f.count === 1 ? " touch" : " touches") : bytes(f.size);
+}
+function renderGroup(group, x, y, width, height) {
+  if (width < 7 || height < 7) return;
+  const box = el("div", "group");
+  const [tone, wash, fill] = colors(group.name);
+  for (const [k, v] of Object.entries({tone, wash, fill})) box.style.setProperty("--"+k, v);
+  place(box, x+2, y+2, width-4, height-4);
+  const head = group.name && height > 58 && width > 65 ? 30 : 4;
+  if (head === 30) {
+    const top = button("groupTitle", "Open " + group.name, () => openFolder(state.folder + group.name + "/"));
+    top.append(icon("folder", 15), el("span", "name", group.name));
+    if (width > 135) top.append(el("small", "", group.items.length + (group.items.length === 1 ? " file" : " files")));
+    box.append(top);
+  }
+  partition(group.items, 4, head, width-12, height-head-8, (f, a, b, w, h) => {
+    if (w < 4 || h < 4) return;
+    const tile = button("tile", f.path + " · " + valueLabel(f), () => choose(f.path));
+    tile.dataset.path = f.path;
+    place(tile, a+1, b+1, w-2, h-2);
+    if (w > 43 && h > 22) tile.append(el("strong", "", f.path.slice(state.folder.length+group.name.length+(group.name ? 1 : 0))));
+    if (w > 72 && h > 52) tile.append(el("small", "", valueLabel(f)));
+    if (changed.has(f.path) && w > 30 && h > 45) tile.append(el("span","dot"));
+    box.append(tile);
+  });
+  $("map").append(box);
+}
+function drawFiles() {
+  const query = $("find").value.toLowerCase();
+  const list = state.list || !!query;
+  $("map").hidden = list;
+  $("list").hidden = !list;
+  $("map").replaceChildren();
+  $("list").replaceChildren();
+  for (const [id, active] of [["mapButton", !list], ["listButton", list],
+      ["bySize", !state.activity], ["byActivity", state.activity]]) $(id).setAttribute("aria-pressed", active);
+  const root = button("", "Repository root", () => openFolder(""));
+  root.append(icon("folder"), el("strong", "name", report.name));
+  $("crumbs").replaceChildren(root);
+  let parent = "";
+  for (const name of state.folder.split("/").filter(Boolean)) {
+    parent += name + "/";
+    const path = parent;
+    const crumb = button("", path, () => openFolder(path));
+    crumb.append(el("strong", "name", name));
+    $("crumbs").append(el("span","","/"), crumb);
+  }
+  const entries = [];
+  for (const [path, size] of live) {
+    if (!path.startsWith(state.folder) || !path.toLowerCase().includes(query)) continue;
+    const count = touches.get(path)?.length || 0;
+    const metric = state.activity ? count : size;
+    entries.push({path, size, count, metric, weight:Math.max(1,metric)});
+  }
+  entries.sort((a,b) => b.metric - a.metric || a.path.localeCompare(b.path));
+  $("visible").textContent = entries.length + " of " + live.size + " files";
+  $("hint").textContent = list ? "Select a file to inspect its history" :
+    (state.activity ? "Area by commits" : "Area by bytes") + "  ·  Dots mark changes";
+  if (!entries.length) {
+    $(list ? "list" : "map").append(el("p","empty", query ? "No matching files at this commit." :
+      "No files here at this commit."));
+  } else if (list) {
+    const fragment = document.createDocumentFragment();
+    for (const f of entries) {
+      const row = button("row", f.path, () => choose(f.path));
+      row.dataset.path = f.path;
+      row.append(icon("file"), el("span","name", f.path), el("small","",valueLabel(f)));
+      fragment.append(row);
+    }
+    $("list").append(fragment);
+  } else {
+    const groups = new Map();
+    for (const f of entries) {
+      const rel = f.path.slice(state.folder.length);
+      const name = rel.includes("/") ? rel.split("/")[0] : "";
+      if (!groups.has(name)) groups.set(name,{name, weight:0, items:[]});
+      const group = groups.get(name);
+      group.weight += f.weight;
+      group.items.push(f);
+    }
+    const ordered = Array.from(groups.values()).sort((a,b) => b.weight - a.weight);
+    partition(ordered, 0, 0, $("map").clientWidth, $("map").clientHeight, renderGroup);
+  }
+  markSelection();
+}
+
+function related(path, history) {
+  const counts = new Map();
+  for (const {i} of history) {
+    const batch = commits[i].changes;
+    if (batch.length > 50) continue;
+    for (const {path: other} of batch) {
+      if (other !== path && live.has(other)) counts.set(other, (counts.get(other) || 0) + 1);
+    }
+  }
+  return Array.from(counts).sort(([a,x],[b,y]) => y-x || a.localeCompare(b)).slice(0,3);
+}
+
+function sparkline(path, history) {
+  const graph = el("div","spark");
+  const peak = history.reduce((max, c) => Math.max(max,c.size), Math.max(1,report.base[path] || 0));
+  const byIndex = new Map(history.map(t => [t.i,t.size]));
+  let size = report.base[path] || 0;
+  // Cap the number of buttons, sampling each bucket at its final commit.
+  const step = Math.ceil((state.index+1)/60);
+  let touched = false;
+  for (let i = 0; i <= state.index; i++) {
+    if (byIndex.has(i)) {
+      touched = true;
+      size = byIndex.get(i);
+    }
+    if ((i+1)%step && i !== state.index) continue;
+    const bar = button(touched ? "touch" : "", day(i) + " · " + bytes(size), () => go(i));
+    bar.style.height = (100*size/peak) + "%";
+    graph.append(bar);
+    touched = false;
+  }
+  return graph;
+}
+
+function drawChanges(panel) {
+  const batch = commits[state.index].changes;
+  panel.append(el("p","note","Changes against the first parent. Deleted files open at the previous step when available."));
+  if (!batch.length) panel.append(el("p","empty","No tracked paths changed."));
+  for (const c of batch) {
+    const removed = c.kind === "delete";
+    const name = c.old ? c.old + " → " + c.path : c.path;
+    const row = button("row", c.kind + " " + name, () => {
+      if (removed) go(state.index-1);
+      choose(c.path);
+    });
+    row.disabled = removed && !state.index;
+    row.append(el("span","kind "+c.kind, {add:"A", edit:"M", rename:"R", delete:"D"}[c.kind]),
+               el("span","name",name), el("small","",signed(c.size-(c.before || 0))));
+    panel.append(row);
+  }
+}
+
+function drawInspector() {
+  $("inspectTab").setAttribute("aria-pressed", !state.changes);
+  $("changesTab").setAttribute("aria-pressed", state.changes);
+  const panel = $("details");
+  panel.replaceChildren();
+  panel.scrollTop = 0;
+  if (state.changes) return drawChanges(panel);
+  const path = state.selected;
+  if (!path || !live.has(path)) {
+    panel.append(el("p","empty","Select a file on the map or in the list."));
+    return;
+  }
+  const history = touches.get(path) || [];
+  const file = el("div","file"), emblem = el("i","icon"), text = el("div");
+  emblem.append(icon("file",22));
+  file.title = path;
+  text.append(el("strong","ellipsis",basename(path)),el("small","ellipsis",path));
+  file.append(emblem, text);
+  const facts = el("div","facts");
+  for (const [name, value] of [["Current size",bytes(live.get(path))],["Commits",history.length]]) {
+    const fact = el("div","",name);
+    fact.append(el("strong","",value));
+    facts.append(fact);
+  }
+  panel.append(file, facts, el("h3","","Size history"), sparkline(path, history));
+  const pairs = el("div","section");
+  pairs.append(el("h3","","Changed together"));
+  const results = related(path,history);
+  if (!results.length) pairs.append(el("p","note","No shared commits with other current files."));
+  for (const [other, count] of results) {
+    const link = button("pair",other, () => choose(other));
+    link.append(el("span","ellipsis",other), el("small","",count + (count === 1 ? " commit" : " commits")));
+    pairs.append(link);
+  }
+  const jumps = el("div","section");
+  jumps.append(el("h3","","Recent changes"));
+  for (const {i} of history.slice(-5).reverse()) {
+    const jump = button("jump",subject(i), () => go(i));
+    jump.append(el("span","ellipsis",subject(i)), el("small","",day(i).split(",")[0]));
+    jumps.append(jump);
+  }
+  if (!history.length) jumps.append(el("p","note","Unchanged in this window."));
+  panel.append(pairs, jumps);
+}
+
+function render() {
+  snapshot(state.index);
+  if (!live.has(state.selected)) {
+    state.selected = commits[state.index].changes.find(c => live.has(c.path))?.path || live.keys().next().value;
+  }
+  updateHeader();
+  drawFiles();
+  drawInspector();
+}
+function go(i) {
+  state.index = Math.max(0,Math.min(last,i));
+  pause();
+  render();
+}
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  $("play").replaceChildren(icon("play",19));
+  $("play").setAttribute("aria-label",state.index === last ? "Replay history" : "Play history");
+}
+function play() {
+  if (!last) return;
+  if (state.index === last) go(0);
+  $("play").replaceChildren(icon("pause",19));
+  $("play").setAttribute("aria-label","Pause history");
+  timer = setInterval(() => {
+    state.index++;
+    render();
+    if (state.index === last) pause();
+  }, 1100/speed);
+}
+function toggle() {
+  if (timer) pause();
+  else play();
+}
+function save() {
+  const blob = new Blob([JSON.stringify(report,null,2)], {type:"application/json"});
+  const link = el("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "replay.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+document.title = report.name + " · Repo Time Machine";
+for (const target of document.querySelectorAll("[data-icon]")) target.append(icon(target.dataset.icon));
+$("repo").textContent = report.name;
+$("ref").textContent = report.ref;
+$("sample").hidden = !report.demo;
+$("start").textContent = day(0);
+$("end").textContent = day(last);
+$("scope").textContent = "First-parent history · " + (report.limited ? "Latest " : "") + commits.length +
+  (last ? " commits" : " commit") + (report.shallow ? " · Shallow clone" : "") + " · Offline report";
+$("help").onclick = () => { pause(); $("guide").showModal(); };
+$("export").onclick = save;
+$("play").onclick = toggle;
+$("play").disabled = $("seek").disabled = !last;
+$("prev").onclick = () => go(state.index-1);
+$("next").onclick = () => go(state.index+1);
+$("speed").onclick = () => {
+  speed = speed === 4 ? .5 : speed*2;
+  $("speed").textContent = speed + "×";
+  if (timer) { pause(); play(); }
+};
+$("seek").max = last;
+$("seek").oninput = e => go(Number(e.target.value));
+$("seek").onpointermove = e => {
+  const rect = e.target.getBoundingClientRect();
+  const fraction = Math.min(1, Math.max(0, (e.clientX-rect.left-8)/(rect.width-16)));
+  const i = Math.round(fraction*last);
+  $("tip").hidden = false;
+  $("tip").textContent = day(i)+" · "+bytes(commits[i].bytes);
+  $("tip").style.left = Math.max(84,Math.min(rect.width-100,fraction*(rect.width-16)))+"px";
+};
+$("seek").onpointerleave = () => { $("tip").hidden = true; };
+$("mapButton").onclick = () => { state.list = false; $("find").value = ""; drawFiles(); };
+$("listButton").onclick = () => { state.list = true; drawFiles(); };
+$("bySize").onclick = () => { state.activity = false; drawFiles(); };
+$("byActivity").onclick = () => { state.activity = true; drawFiles(); };
+$("find").oninput = () => { pause(); drawFiles(); };
+$("inspectTab").onclick = () => { state.changes = false; drawInspector(); };
+$("changesTab").onclick = () => { state.changes = true; drawInspector(); };
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("guide").open || e.target === $("find")) return;
+  if (e.key === "/") { e.preventDefault(); $("find").focus(); }
+  if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); toggle(); }
+  if (e.target === $("seek")) return;
+  if (e.key === "ArrowLeft") go(state.index-1);
+  if (e.key === "ArrowRight") go(state.index+1);
+});
+window.addEventListener("resize", () => { drawTimeline(); drawFiles(); });
+pause();
+render();
+</script>
+</body>
+</html>
